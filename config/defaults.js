@@ -1,0 +1,17 @@
+const COMMAND_ROLE_IDS = {};
+
+const GLOBAL_BYPASS_ROLE_IDS = [];
+const AUTO_ROLE_IDS = [];
+const TEXT_MUTED_ROLE_ID = "";
+const PRISON_ROLE_ID = "";
+const BLACKLISTED_CHANNELS = [];
+
+module.exports = {
+    GUILD_ID: "", 
+    COMMAND_ROLE_IDS,
+    GLOBAL_BYPASS_ROLE_IDS,
+    AUTO_ROLE_IDS,
+    TEXT_MUTED_ROLE_ID,
+    PRISON_ROLE_ID,
+    BLACKLISTED_CHANNELS,
+};

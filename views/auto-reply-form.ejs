@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="<%= typeof lang !== 'undefined' ? lang : 'ar' %>" dir="<%= typeof dir !== 'undefined' ? dir : 'rtl' %>">
+<%- include('partials/head', { title: mode === 'edit' ? t('dash.arf_edit_title') : t('dash.arf_create_title') }) %>
+<%- include('partials/iconsax-helper') %>
+
+<style>
+    .reply-form-wrapper {
+        max-width: 760px;
+        margin: 0 auto;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .reply-form-header {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 28px;
+    }
+
+    .reply-back-btn {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: var(--bg-surface-elevated);
+        border: 1px solid var(--border);
+        color: var(--text-secondary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        text-decoration: none;
+        flex-shrink: 0;
+    }
+
+    .reply-back-btn:hover {
+        background: #ffffff;
+        color: #090a0c;
+        border-color: #ffffff;
+        transform: scale(1.05);
+    }
+
+    .reply-header-text {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .reply-header-text h1 {
+        font-family: var(--font-jakarta), 'Cairo', sans-serif;
+        font-size: 1.45rem;
+        font-weight: 700;
+        color: #ffffff;
+        margin-bottom: 4px;
+    }
+
+    .reply-header-text p {
+        font-size: 0.85rem;
+        color: var(--text-dim);
+    }
+
+    .reply-card {
+        background: var(--bg-surface-elevated);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 32px 34px;
+        box-shadow: 0 20px 45px -15px rgba(0, 0, 0, 0.7);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+        box-sizing: border-box;
+    }
+
+    .form-group-custom {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .form-label-custom {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.88rem;
+        font-weight: 700;
+        color: #ffffff;
+        font-family: var(--font-jakarta), 'Cairo', sans-serif;
+    }
+
+    .form-label-custom svg {
+        opacity: 0.8;
+    }
+
+    .form-hint-custom {
+        font-size: 0.78rem;
+        color: var(--text-dim);
+        line-height: 1.5;
+        margin-top: 2px;
+    }
+
+    .form-actions-bar {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 12px;
+        padding-top: 20px;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+        margin-top: 8px;
+    }
+
+    .btn-submit-luxury {
+        background: #ffffff !important;
+        color: #090a0c !important;
+        border: none !important;
+        border-radius: 12px !important;
+        height: 44px !important;
+        padding: 0 24px !important;
+        font-size: 0.9rem !important;
+        font-weight: 700 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 8px !important;
+        cursor: pointer !important;
+        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+        box-shadow: 0 4px 14px rgba(255, 255, 255, 0.15) !important;
+    }
+
+    .btn-submit-luxury:hover {
+        background: #e5e5e5 !important;
+        transform: translateY(-1px) !important;
+        box-shadow: 0 6px 20px rgba(255, 255, 255, 0.25) !important;
+    }
+
+    .btn-cancel-luxury {
+        background: rgba(255, 255, 255, 0.05) !important;
+        color: var(--text-secondary) !important;
+        border: 1px solid var(--border) !important;
+        border-radius: 12px !important;
+        height: 44px !important;
+        padding: 0 20px !important;
+        font-size: 0.88rem !important;
+        font-weight: 600 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 8px !important;
+        cursor: pointer !important;
+        text-decoration: none !important;
+        transition: all 0.2s ease !important;
+    }
+
+    .btn-cancel-luxury:hover {
+        background: rgba(255, 255, 255, 0.1) !important;
+        color: #ffffff !important;
+        border-color: rgba(255, 255, 255, 0.2) !important;
+    }
+
+    @media (max-width: 640px) {
+        .reply-card {
+            padding: 22px 18px;
+        }
+        .form-actions-bar {
+            flex-direction: column-reverse;
+            width: 100%;
+        }
+        .btn-submit-luxury, .btn-cancel-luxury {
+            width: 100%;
+            justify-content: center;
+        }
+    }
+</style>
+
+<body>
+    <div class="app-container">
+        <%- include('partials/sidebar', { active: 'auto-replies' }) %>
+        <div class="main-wrapper">
+            <%- include('partials/topbar', { title: mode === 'edit' ? t('dash.arf_edit_title') : t('dash.arf_create_title') }) %>
+
+            <div class="content-area">
+                <div class="reply-form-wrapper fade-in">
+                    
+                    <div class="reply-form-header">
+                        <a href="/dashboard/auto-replies" class="reply-back-btn" title="<%= t('dash.arf_back') %>">
+                            <%- getIconsaxHelper('arrow-circle-right', 'width: 22px; height: 22px;') %>
+                        </a>
+                        <div class="reply-header-text">
+                            <p class="page-eyebrow">Content Intelligence</p>
+                            <h1><%= mode === 'edit' ? t('dash.arf_edit_title') : t('dash.arf_create_title') %></h1>
+                            <p><%= t('dash.arf_subtitle') %></p>
+                        </div>
+                    </div>
+
+                    <div class="reply-card">
+                        <form action="<%= mode === 'edit' && reply ? '/dashboard/auto-replies/edit/' + reply._id : '/dashboard/auto-replies/add' %>" method="POST" style="display: flex; flex-direction: column; gap: 22px; margin: 0;">
+                            
+                            <div class="form-group-custom">
+                                <label class="form-label-custom">
+                                    <%- getIconsaxHelper('key', 'width: 17px; height: 17px; color: #ffffff;') %>
+                                    <span><%= t('dash.arf_trigger_lbl') %></span>
+                                </label>
+                                <input type="text" class="glowing-input" style="border-radius: 12px; height: 44px;"
+                                    name="trigger" value="<%= mode === 'edit' && reply ? reply.trigger : '' %>" required
+                                    placeholder="<%= t('dash.arf_trigger_ph') %>">
+                                <p class="form-hint-custom"><%= t('dash.arf_trigger_hint') %></p>
+                            </div>
+
+                            <div class="form-group-custom">
+                                <label class="form-label-custom">
+                                    <%- getIconsaxHelper('message-edit', 'width: 17px; height: 17px; color: #ffffff;') %>
+                                    <span><%= t('dash.arf_resp_lbl') %></span>
+                                </label>
+                                <textarea class="glowing-input" style="border-radius: 12px; min-height: 130px; resize: vertical; padding: 12px 14px;"
+                                    name="response" rows="5" required
+                                    placeholder="<%= t('dash.arf_resp_ph') %>"><%= mode === 'edit' && reply ? reply.response : '' %></textarea>
+                                <p class="form-hint-custom"><%= t('dash.arf_resp_hint') %></p>
+                            </div>
+
+                            <div class="form-group-custom">
+                                <label class="form-label-custom">
+                                    <%- getIconsaxHelper('security-user', 'width: 17px; height: 17px; color: #ffffff;') %>
+                                    <span><%= t('dash.arf_roles_lbl') %></span>
+                                </label>
+                                <% const currentRoles = (mode === 'edit' && reply && reply.allowedRoles) ? reply.allowedRoles : []; %>
+                                <div class="roles-multiselect glowing-input" style="border-radius: 12px; min-height: 46px;">
+                                    <div class="selected-tags" id="tags-allowedRoles">
+                                        <% currentRoles.forEach(id => {
+                                            const r = roles.find(role => role.id === id);
+                                            if (r) { %>
+                                            <div class="role-tag" data-id="<%= r.id %>" data-key="allowedRoles">
+                                                <span class="role-color-dot" <%- `style="width: 7px; height: 7px; border-radius: 50%; background: ${r.color || '#99aab5'}; display: inline-block;"` %>></span>
+                                                <%= r.name %>
+                                                <%- getIconsaxHelper('close-circle', 'width: 14px; height: 14px;', 'remove-tag-btn') %>
+                                            </div>
+                                            <% } }); %>
+                                        <span class="placeholder <%= currentRoles.length > 0 ? 'hidden' : '' %>"
+                                            style="font-size: 0.85rem; opacity: 0.5;"><%= t('dash.arf_roles_ph') %></span>
+                                    </div>
+                                    <input type="hidden" name="allowedRoles" id="input-allowedRoles" value="<%= currentRoles.join(',') %>">
+                                    <div class="dropdown-menu glass-panel">
+                                        <input type="text" class="search-input-field" placeholder="<%= t('dash.arf_roles_search') %>" onclick="event.stopPropagation()">
+                                        <div class="options-list">
+                                            <% roles.forEach(role => { %>
+                                                <div class="role-option <%= currentRoles.includes(role.id) ? 'selected' : '' %>"
+                                                    data-id="<%= role.id %>" data-name="<%= role.name %>" data-key="allowedRoles">
+                                                    <span class="role-color-dot" <%- `style="width: 7px; height: 7px; border-radius: 50%; background: ${role.color || '#99aab5'}; display: inline-block;"` %>></span>
+                                                    <%= role.name %>
+                                                </div>
+                                            <% }) %>
+                                        </div>
+                                    </div>
+                                </div>
+                                <p class="form-hint-custom"><%= t('dash.arf_roles_hint') %></p>
+                            </div>
+
+                            <div class="form-actions-bar">
+                                <a href="/dashboard/auto-replies" class="btn-cancel-luxury">
+                                    <span><%= t('dash.arf_cancel') %></span>
+                                </a>
+                                <button type="submit" class="btn-submit-luxury">
+                                    <%- getIconsaxHelper('tick-circle', 'width: 18px; height: 18px; color: #090a0c;') %>
+                                    <span><%= mode === 'edit' ? t('dash.arf_update_btn') : t('dash.arf_save_btn') %></span>
+                                </button>
+                            </div>
+
+                        </form>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+    <%- include('partials/command-palette') %>
+    <%- include('partials/notification-center') %>
+    <%- include('partials/scripts') %>
+</body>
+</html>

@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="<%= typeof lang !== 'undefined' ? lang : 'ar' %>" dir="<%= typeof dir !== 'undefined' ? dir : 'rtl' %>">
+<%- include('partials/head', { title: t('dash.logs_head') }) %>
+<style>
+    .logs-header {
+        margin-bottom: 28px;
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+    
+    .logs-nav-wrapper {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 24px;
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+        min-width: 0;
+    }
+    
+    .logs-nav {
+        display: flex;
+        overflow-x: auto;
+        gap: 8px;
+        padding: 4px 2px;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        -webkit-overflow-scrolling: touch;
+        scroll-behavior: smooth;
+        flex: 1;
+        min-width: 0;
+        cursor: grab;
+        user-select: none;
+    }
+    
+    .logs-nav.is-dragging {
+        cursor: grabbing;
+        scroll-behavior: auto;
+    }
+    
+    .logs-nav::-webkit-scrollbar {
+        display: none;
+    }
+
+    .nav-scroll-btn {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: #141519;
+        border: 1px solid var(--border);
+        color: var(--text-dim);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        flex-shrink: 0;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+    
+    .nav-scroll-btn:hover {
+        background: #ffffff;
+        color: #090a0c;
+        border-color: #ffffff;
+        transform: scale(1.08);
+    }
+
+    .nav-scroll-btn:active {
+        transform: scale(0.95);
+    }
+    
+    .log-nav-item {
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid var(--border);
+        color: var(--text-dim);
+        padding: 8px 16px;
+        border-radius: 9999px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        white-space: nowrap;
+        font-weight: 600;
+        font-size: 0.85rem;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+    }
+    
+    .log-nav-item:hover {
+        border-color: rgba(255, 255, 255, 0.12);
+        color: var(--text-primary);
+    }
+    
+    .log-nav-item.active {
+        background: #ffffff;
+        border-color: #ffffff;
+        color: #090a0c;
+    }
+    
+    .log-nav-badge {
+        background: rgba(255, 255, 255, 0.08);
+        padding: 2px 7px;
+        border-radius: 9999px;
+        font-size: 0.72rem;
+        font-weight: 700;
+    }
+    
+    .log-nav-item.active .log-nav-badge {
+        background: rgba(0, 0, 0, 0.12);
+        color: #090a0c;
+    }
+    
+    .logs-search-wrapper {
+        position: relative;
+        display: flex;
+        align-items: center;
+        background: var(--bg-surface-elevated);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 4px 18px;
+        margin-bottom: 20px;
+        transition: border-color 0.2s, box-shadow 0.2s;
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+    
+    .logs-search-wrapper:focus-within {
+        border-color: #ffffff;
+    }
+    
+    .logs-search-wrapper svg {
+        color: var(--text-dim);
+        flex-shrink: 0;
+    }
+    
+    .logs-search-wrapper input {
+        border: none;
+        background: transparent;
+        outline: none;
+        color: var(--text-primary);
+        padding: 10px 14px;
+        flex: 1;
+        font-size: 0.92rem;
+        font-family: inherit;
+    }
+    
+    .logs-status-counter {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 24px;
+        padding: 0 4px;
+        font-size: 0.85rem;
+        color: var(--text-dim);
+        font-weight: 600;
+    }
+    
+    .category-section {
+        display: none;
+        margin-bottom: 32px;
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+    
+    .category-section.active {
+        display: block;
+    }
+    
+    .category-header-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 14px;
+        background: rgba(255, 255, 255, 0.015);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        margin-bottom: 14px;
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+    
+    .category-header-title {
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    .category-header-count {
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: var(--text-dim);
+        background: rgba(255, 255, 255, 0.04);
+        padding: 3px 9px;
+        border-radius: 6px;
+    }
+    
+    .logs-container {
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    .logs-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+        gap: 14px;
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    @media (max-width: 680px) {
+        .logs-grid {
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        .log-card {
+            min-width: 0 !important;
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 12px !important;
+            padding: 14px 16px !important;
+        }
+
+        .log-info {
+            width: 100% !important;
+            gap: 10px !important;
+        }
+
+        .log-name {
+            font-size: 0.94rem !important;
+            line-height: 1.4 !important;
+            white-space: normal !important;
+            word-break: break-word !important;
+        }
+
+        .log-controls {
+            width: 100% !important;
+            display: flex !important;
+            align-items: center !important;
+            justify-content: space-between !important;
+            gap: 12px !important;
+            padding-top: 10px !important;
+            border-top: 1px solid rgba(255, 255, 255, 0.05) !important;
+        }
+
+        .channel-select {
+            flex: 1 !important;
+            max-width: none !important;
+            min-width: 0 !important;
+            height: 38px !important;
+            font-size: 0.85rem !important;
+        }
+    }
+    
+    .log-card {
+        overflow: hidden;
+        background: var(--bg-surface-elevated);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 14px 18px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 14px;
+        transition: border-color 0.2s ease, transform 0.15s ease;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+    
+    .log-card:hover {
+        border-color: rgba(255, 255, 255, 0.12);
+        transform: translateY(-1px);
+    }
+    
+    .log-info {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+        flex: 1;
+    }
+    
+    .log-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        flex-shrink: 0;
+        background: rgba(255, 255, 255, 0.2);
+        transition: background 0.2s ease;
+    }
+
+    .log-dot.active {
+        background: #ffffff;
+    }
+    
+    .log-name {
+        font-weight: 600;
+        color: var(--text-primary);
+        font-size: 0.9rem;
+        line-height: 1.35;
+        white-space: normal;
+        word-break: break-word;
+        unicode-bidi: plaintext;
+        text-align: right;
+    }
+    
+    .log-controls {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-shrink: 0;
+    }
+    
+    .channel-select {
+        background: #15161a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='rgba(255,255,255,0.45)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E") no-repeat left 10px center;
+        color: #ffffff;
+        border: 1px solid var(--border);
+        padding: 6px 28px 6px 12px;
+        border-radius: 8px;
+        font-size: 0.82rem;
+        font-family: inherit;
+        outline: none;
+        max-width: 140px;
+        cursor: pointer;
+        appearance: none;
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    
+    .channel-select:hover,
+    .channel-select:focus {
+        border-color: rgba(255, 255, 255, 0.25);
+        box-shadow: 0 0 8px rgba(255, 255, 255, 0.05);
+    }
+    
+    .channel-select option {
+        background: #15161a;
+        color: #ffffff;
+    }
+    
+    .log-switch {
+        position: relative;
+        display: inline-block;
+        width: 40px;
+        height: 22px;
+        flex-shrink: 0;
+    }
+    
+    .log-switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+    
+    .log-slider {
+        position: absolute;
+        cursor: pointer;
+        inset: 0;
+        background-color: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        transition: 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        border-radius: 9999px;
+    }
+    
+    .log-slider:before {
+        position: absolute;
+        content: "";
+        height: 14px;
+        width: 14px;
+        left: 3px;
+        bottom: 3px;
+        background-color: #ffffff;
+        transition: 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        border-radius: 50%;
+    }
+    
+    .log-switch input:checked + .log-slider {
+        background-color: #ffffff;
+        border-color: #ffffff;
+    }
+    
+    .log-switch input:checked + .log-slider:before {
+        transform: translateX(18px);
+        background-color: #090a0c;
+    }
+</style>
+<body>
+    <div class="app-container">
+        <%- include('partials/sidebar', { active: 'logs' }) %>
+        <div class="main-wrapper">
+            <%- include('partials/topbar', { title: t('dash.logs_topbar') }) %>
+            <div class="content-area">
+                
+                <div class="logs-header fade-in">
+                    <p class="page-eyebrow">Audit & System Logging</p>
+                    <h1 style="font-family: var(--font-jakarta), 'Cairo', sans-serif;"><%= t('dash.logs_head') %></h1>
+                    <p class="page-subtitle"><%= t('dash.logs_subtitle') %></p>
+                </div>
+
+                <%
+                    const categories = {
+                        'Server': ['afk_channel_updated', 'boost_level_decreased', 'boost_level_increased', 'content_filter_updated', 'default_notifications_updated', 'invite_created', 'invite_deleted', 'mfa_level_updated', 'nsfw_level_updated', 'ownership_transferred', 'preferred_locale_updated', 'server_banner_updated', 'server_features_updated', 'server_icon_updated', 'server_name_updated', 'splash_updated', 'system_channel_updated', 'vanity_url_updated', 'verification_level_updated'],
+                        'Moderation': ['bot_joined', 'bot_left', 'member_banned', 'member_boosted_server', 'member_joined', 'member_kicked', 'member_left', 'member_stopped_boosting', 'member_timed_out', 'member_timeout_removed', 'member_unbanned', 'members_pruned', 'nickname_changed', 'role_added_to_member', 'role_removed_from_member'],
+                        'Messages': ['message_deleted', 'message_edited', 'message_pinned', 'message_unpinned', 'messages_bulk_deleted', 'poll_vote_added', 'poll_vote_removed', 'reaction_added', 'reaction_removed'],
+                        'Channels': ['channel_bitrate_updated', 'channel_category_updated', 'channel_created', 'channel_deleted', 'channel_name_changed', 'channel_nsfw_updated', 'channel_permissions_changed', 'channel_topic_changed', 'channel_type_updated', 'default_archive_duration_updated', 'slowmode_changed', 'user_limit_changed', 'video_quality_updated', 'voice_region_changed'],
+                        'Roles': ['role_color_changed', 'role_created', 'role_deleted', 'role_display_changed', 'role_icon_changed', 'role_mentionable_changed', 'role_name_changed', 'role_permissions_changed'],
+                        'Emote Zone': ['emoji_created', 'emoji_deleted', 'emoji_updated', 'sticker_created', 'sticker_deleted', 'sticker_description_updated', 'sticker_name_updated', 'sticker_tags_updated'],
+                        'Soundboard': ['soundboard_sound_created', 'soundboard_sound_deleted', 'soundboard_sound_updated'],
+                        'Voice': ['camera_started', 'camera_stopped', 'member_self_deafened', 'member_self_muted', 'member_self_undeafened', 'member_self_unmuted', 'member_server_deafened', 'member_server_muted', 'member_server_undeafened', 'member_server_unmuted', 'request_to_speak', 'speaker_added_to_stage', 'speaker_removed_from_stage', 'stream_started', 'stream_stopped', 'voice_channel_disconnect', 'voice_channel_drag', 'voice_channel_joined', 'voice_channel_left', 'voice_channel_status_updated', 'voice_channel_switched'],
+                        'Threads': ['thread_archive_duration_updated', 'thread_archived', 'thread_created', 'thread_deleted', 'thread_invitable_updated', 'thread_locked', 'thread_member_added', 'thread_member_removed', 'thread_name_updated', 'thread_slowmode_updated', 'thread_unarchived', 'thread_unlocked'],
+                        'Events': ['event_cover_image_updated', 'event_created', 'event_deleted', 'event_description_updated', 'event_ended', 'event_location_updated', 'event_name_updated', 'event_rsvp_added', 'event_rsvp_removed', 'event_started', 'event_time_updated', 'event_type_updated'],
+                        'AutoMod': ['automod_action_triggered', 'automod_rule_created', 'automod_rule_deleted', 'automod_rule_enabled_updated', 'automod_rule_name_updated'],
+                        'Stage': ['stage_discoverable_updated', 'stage_ended', 'stage_started', 'stage_topic_updated'],
+                        'Webhooks': ['webhook_avatar_updated', 'webhook_channel_updated', 'webhook_created', 'webhook_deleted', 'webhook_name_updated'],
+                        'Integrations': ['integration_added', 'integration_emoticons_updated', 'integration_expire_behavior_updated', 'integration_grace_period_updated', 'integration_name_updated', 'integration_removed'],
+                    };
+                    
+                    let totalLogs = 0;
+                    Object.values(categories).forEach(arr => totalLogs += arr.length);
+                    
+                    function formatLabel(key) {
+                        return key.replace(/_/g, ' ').replace(/\b\w/g, char => char.toUpperCase());
+                    }
+                %>
+
+                <%- include('partials/iconsax-helper') %>
+
+                <div class="logs-nav-wrapper fade-in">
+                    <button type="button" class="nav-scroll-btn" id="logsScrollRight" title="<%= t('dash.logs_scroll_r') %>">
+                        <%- getIconsaxHelper('arrow-circle-right', 'width: 20px; height: 20px;') %>
+                    </button>
+                    <div class="logs-nav" id="logsNav">
+                        <div class="log-nav-item active" data-target="all">
+                            <span><%= t('dash.logs_all') %></span>
+                            <span class="log-nav-badge"><%= totalLogs %></span>
+                        </div>
+                        <% for(let [cat, events] of Object.entries(categories)) { %>
+                            <div class="log-nav-item" data-target="cat-<%= cat.replace(/ /g, '') %>">
+                                <span><%= cat %></span>
+                                <span class="log-nav-badge"><%= events.length %></span>
+                            </div>
+                        <% } %>
+                    </div>
+                    <button type="button" class="nav-scroll-btn" id="logsScrollLeft" title="<%= t('dash.logs_scroll_l') %>">
+                        <%- getIconsaxHelper('arrow-circle-left', 'width: 20px; height: 20px;') %>
+                    </button>
+                </div>
+                
+                <div class="logs-search-wrapper fade-in">
+                    <%- getIconsaxHelper('search-normal-1', 'width: 18px; height: 18px; opacity: 0.6;') %>
+                    <input type="text" id="searchInput" placeholder="<%= t('dash.logs_search') %>">
+                </div>
+                
+                <div class="logs-status-counter fade-in">
+                    <span id="enabledCount"><%= t('dash.logs_checking') %></span>
+                </div>
+
+<script id="guild-channels-data" type="application/json">
+    <%- JSON.stringify((channels || []).map(c => ({ id: c.id, name: c.name }))) %>
+</script>
+<script>
+    try {
+        window.GUILD_CHANNELS = JSON.parse(document.getElementById('guild-channels-data').textContent);
+    } catch (e) {
+        window.GUILD_CHANNELS = [];
+    }
+</script>
+
+                <div class="logs-container fade-in">
+                    <% for(let [cat, events] of Object.entries(categories)) { %>
+                        <div class="category-section active" id="cat-<%= cat.replace(/ /g, '') %>">
+                            <div class="category-header-row">
+                                <span class="category-header-title">
+                                    <%- getIconsaxHelper('document-text-1', 'width: 18px; height: 18px; opacity: 0.8;') %>
+                                    <%= cat %>
+                                </span>
+                                <span class="category-header-count cat-count">0/<%= events.length %></span>
+                            </div>
+                            <div class="logs-grid">
+                                <% for(let event of events) { 
+                                    const eventKey = event;
+                                    const eventLabel = formatLabel(event);
+                                    const config = eventsConfig[eventKey] || { enabled: false, channelId: null };
+                                    const selectedCh = config.channelId ? channels.find(c => c.id === config.channelId) : null;
+                                %>
+                                    <div class="log-card log-item" data-key="<%= eventKey %>" data-name="<%= eventLabel.toLowerCase() %>">
+                                        <div class="log-info">
+                                            <div class="log-dot <%= config.enabled ? 'active' : '' %>"></div>
+                                            <div class="log-name" title="<%= eventLabel %>"><%= eventLabel %></div>
+                                        </div>
+                                        <div class="log-controls">
+                                            <select class="channel-select logs-channel-select" data-selected="<%= config.channelId || '' %>" onchange="saveLogConfig('<%= eventKey %>', this.parentElement.querySelector('input').checked, this.value)">
+                                                <option value=""><%= t('dash.logs_select_ch') %></option>
+                                                <% for (const channel of channels) { %>
+                                                    <option value="<%= channel.id %>" <%= channel.id === config.channelId ? 'selected' : '' %>># <%= channel.name %></option>
+                                                <% } %>
+                                            </select>
+                                            <label class="log-switch">
+                                                <input type="checkbox" <%= config.enabled ? 'checked' : '' %> onchange="saveLogConfig('<%= eventKey %>', this.checked, this.parentElement.parentElement.querySelector('select').value)">
+                                                <span class="log-slider"></span>
+                                            </label>
+                                        </div>
+                                    </div>
+                                <% } %>
+                            </div>
+                        </div>
+                    <% } %>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function updateCounts() {
+            let totalEnabled = 0;
+            document.querySelectorAll('.category-section').forEach(section => {
+                const checkboxes = section.querySelectorAll('input[type="checkbox"]');
+                const enabled = Array.from(checkboxes).filter(cb => cb.checked).length;
+                totalEnabled += enabled;
+                section.querySelector('.cat-count').innerText = enabled + '/' + checkboxes.length + " <%= t('dash.logs_enabled_suffix') %>";
+            });
+            const totalLogsCount = Number('<%= totalLogs %>') || 0;
+            document.getElementById('enabledCount').innerText = "<%= t('dash.logs_summary') %>".replace('{enabled}', totalEnabled).replace('{total}', totalLogsCount);
+        }
+
+        async function saveLogConfig(eventKey, enabled, channelId) {
+            const card = document.querySelector('.log-item[data-key="' + eventKey + '"]');
+            if (card) {
+                const dot = card.querySelector('.log-dot');
+                if (dot) {
+                    if (enabled) {
+                        dot.classList.add('active');
+                    } else {
+                        dot.classList.remove('active');
+                    }
+                }
+            }
+            updateCounts();
+            
+            try {
+                const res = await fetch('/dashboard/logs/api/save', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ eventKey, enabled, channelId })
+                });
+                if(!res.ok) throw new Error('Failed to save');
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        const logsNav = document.getElementById('logsNav');
+        const btnScrollRight = document.getElementById('logsScrollRight');
+        const btnScrollLeft = document.getElementById('logsScrollLeft');
+
+        if (logsNav && btnScrollRight && btnScrollLeft) {
+            btnScrollRight.addEventListener('click', () => {
+                logsNav.scrollBy({ left: 260, behavior: 'smooth' });
+            });
+
+            btnScrollLeft.addEventListener('click', () => {
+                logsNav.scrollBy({ left: -260, behavior: 'smooth' });
+            });
+
+            let isDragging = false;
+            let startX = 0;
+            let initialScrollLeft = 0;
+
+            logsNav.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                logsNav.classList.add('is-dragging');
+                startX = e.pageX - logsNav.offsetLeft;
+                initialScrollLeft = logsNav.scrollLeft;
+            });
+
+            window.addEventListener('mouseup', () => {
+                if (isDragging) {
+                    isDragging = false;
+                    logsNav.classList.remove('is-dragging');
+                }
+            });
+
+            logsNav.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                e.preventDefault();
+                const x = e.pageX - logsNav.offsetLeft;
+                const walk = (x - startX) * 1.5;
+                logsNav.scrollLeft = initialScrollLeft - walk;
+            });
+
+            logsNav.addEventListener('wheel', (e) => {
+                if (Math.abs(e.deltaY) > 0) {
+                    e.preventDefault();
+                    logsNav.scrollBy({ left: -e.deltaY, behavior: 'auto' });
+                }
+            }, { passive: false });
+        }
+
+        document.querySelectorAll('.log-nav-item').forEach(item => {
+            item.addEventListener('click', () => {
+                document.querySelectorAll('.log-nav-item').forEach(n => n.classList.remove('active'));
+                item.classList.add('active');
+                
+                if (logsNav) {
+                    const navRect = logsNav.getBoundingClientRect();
+                    const itemRect = item.getBoundingClientRect();
+                    const scrollLeftTarget = logsNav.scrollLeft + (itemRect.left - navRect.left) - (navRect.width / 2) + (itemRect.width / 2);
+                    logsNav.scrollTo({ left: scrollLeftTarget, behavior: 'smooth' });
+                }
+                
+                const target = item.getAttribute('data-target');
+                if (target === 'all') {
+                    document.querySelectorAll('.category-section').forEach(s => s.classList.add('active'));
+                } else {
+                    document.querySelectorAll('.category-section').forEach(s => s.classList.remove('active'));
+                    const targetEl = document.getElementById(target);
+                    if (targetEl) targetEl.classList.add('active');
+                }
+            });
+        });
+
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            const val = e.target.value.toLowerCase().trim();
+            document.querySelectorAll('.log-item').forEach(item => {
+                if(item.getAttribute('data-name').includes(val)) {
+                    item.style.display = 'flex';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+            
+            document.querySelectorAll('.category-section').forEach(section => {
+                const hasVisible = Array.from(section.querySelectorAll('.log-item')).some(item => item.style.display !== 'none');
+                section.style.display = hasVisible ? 'block' : 'none';
+            });
+        });
+
+        document.addEventListener('DOMContentLoaded', updateCounts);
+    </script>
+    <%- include('partials/command-palette') %>
+    <%- include('partials/notification-center') %>
+    <%- include('partials/scripts') %>
+</body>
+</html>

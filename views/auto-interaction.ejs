@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="<%= typeof lang !== 'undefined' ? lang : 'ar' %>" dir="<%= typeof dir !== 'undefined' ? dir : 'rtl' %>">
+<%- include('partials/head', { title: t('sidebar.auto_interaction') }) %>
+    <style>
+        .emoji-picker-popover {
+            position: relative;
+            margin-top: 10px;
+            width: 100%;
+            height: 320px;
+            background: #0e0f12;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 14px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+            z-index: 100;
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            animation: scaleUp 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes scaleUp {
+            from {
+                opacity: 0;
+                transform: scale(0.95) translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        .emoji-picker-header {
+            padding: 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .emoji-picker-header input {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 8px;
+            padding: 8px 12px;
+            color: #fff;
+            font-size: 0.85rem;
+            width: 100%;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        .emoji-picker-header input:focus {
+            border-color: #ffffff;
+            box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.15);
+        }
+
+        .emoji-category-buttons {
+            display: flex;
+            gap: 4px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+        }
+
+        .emoji-category-buttons::-webkit-scrollbar {
+            height: 3px;
+        }
+
+        .emoji-category-buttons::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+        }
+
+        .emoji-category-buttons .cat-btn {
+            background: transparent;
+            border: none;
+            color: rgba(255, 255, 255, 0.6);
+            cursor: pointer;
+            font-size: 1.1rem;
+            padding: 6px;
+            border-radius: 8px;
+            min-width: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .emoji-category-buttons .cat-btn:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            transform: scale(1.1);
+        }
+
+        .emoji-picker-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .emoji-picker-body::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .emoji-picker-body::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+        }
+
+        .emoji-category-section-neo {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .category-section-title {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.4);
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+            padding-bottom: 4px;
+            text-align: right;
+        }
+
+        .emoji-grid-neo {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+        }
+
+        .emoji-item {
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border-radius: 8px;
+            font-size: 1.25rem;
+            transition: all 0.15s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .emoji-item img {
+            width: 24px;
+            height: 24px;
+            object-fit: contain;
+        }
+
+        .emoji-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: scale(1.2);
+        }
+
+        .emoji-picker-footer {
+            padding: 10px 12px;
+            background: rgba(0, 0, 0, 0.2);
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .emoji-picker-preview {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .preview-box {
+            width: 36px;
+            height: 36px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .preview-box img {
+            width: 24px;
+            height: 24px;
+            object-fit: contain;
+        }
+
+        .preview-name {
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.7);
+            font-family: monospace;
+        }
+
+        .reactions-picker-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            margin-top: 8px;
+        }
+
+        .btn-picker-open-neo {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px dashed rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+            border-radius: 10px;
+            padding: 8px 16px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-picker-open-neo:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: #ffffff;
+            transform: translateY(-1px);
+        }
+
+        .selected-emojis-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .selected-emoji {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 8px;
+            padding: 4px 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.85rem;
+            color: #fff;
+            animation: fadeIn 0.15s ease forwards;
+        }
+
+        .selected-emoji img {
+            width: 16px;
+            height: 16px;
+            object-fit: contain;
+        }
+
+        .image-upload-wrapper {
+            width: 100%;
+        }
+
+        .upload-zone {
+            width: 100%;
+            height: 74px;
+            border: 1.5px dashed rgba(255, 255, 255, 0.12);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 14px;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.015);
+            transition: all 0.2s ease;
+            overflow: hidden;
+            position: relative;
+            padding: 10px 16px;
+            box-sizing: border-box;
+        }
+
+        .upload-zone:hover {
+            border-color: rgba(255, 255, 255, 0.3);
+            background: rgba(255, 255, 255, 0.035);
+        }
+
+        .upload-zone .upload-icon-wrap {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #ffffff;
+            flex-shrink: 0;
+            transition: transform 0.2s ease;
+        }
+
+        .upload-zone:hover .upload-icon-wrap {
+            transform: scale(1.05);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .upload-zone .upload-text-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            text-align: right;
+        }
+
+        .upload-zone .upload-title {
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .upload-zone .upload-desc {
+            font-size: 0.72rem;
+            color: var(--text-dim);
+        }
+
+        .upload-zone img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            border-radius: 8px;
+        }
+
+        .premium-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 10000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 16px;
+            box-sizing: border-box;
+        }
+
+        .modal-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(5, 6, 8, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+
+        .modal-content {
+            background: #111215;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 20px;
+            width: 100%;
+            max-width: 560px;
+            max-height: calc(100vh - 48px);
+            box-shadow: 0 30px 80px rgba(0, 0, 0, 0.9);
+            z-index: 10001;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+            animation: modalFadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes modalFadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.96) translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        .modal-header {
+            flex-shrink: 0;
+            padding: 18px 24px;
+            background: #111215;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .modal-header h2 {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #ffffff;
+            margin: 0;
+            font-family: var(--font-jakarta), 'Cairo', sans-serif;
+        }
+
+        .close-btn {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: var(--text-dim);
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .close-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: scale(1.05);
+        }
+
+        #interactionForm {
+            display: flex;
+            flex-direction: column;
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow: hidden;
+            margin: 0;
+        }
+
+        .modal-body {
+            padding: 20px 24px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            flex: 1 1 auto;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .modal-body::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .modal-body::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .modal-body::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.12);
+            border-radius: 4px;
+        }
+
+        .modal-body::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.25);
+        }
+
+        #messageContent {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            border-radius: 12px;
+            padding: 12px 14px;
+            color: #ffffff;
+            font-size: 0.9rem;
+            outline: none;
+            resize: vertical;
+            min-height: 68px;
+            max-height: 120px;
+            line-height: 1.5;
+            box-sizing: border-box;
+            transition: all 0.2s ease;
+        }
+
+        #messageContent:focus {
+            border-color: rgba(255, 255, 255, 0.3);
+            box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.08);
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        #messageContent::placeholder {
+            color: rgba(255, 255, 255, 0.35);
+        }
+
+        .switches-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 4px;
+        }
+
+        @media (max-width: 480px) {
+            .switches-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .switch-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 14px;
+            transition: border-color 0.2s ease, background 0.2s ease;
+        }
+
+        .switch-card:hover {
+            background: rgba(255, 255, 255, 0.035);
+            border-color: rgba(255, 255, 255, 0.12);
+        }
+
+        .switch-card-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .switch-card-title {
+            font-weight: 700;
+            font-size: 0.88rem;
+            color: #ffffff;
+        }
+
+        .switch-card-desc {
+            font-size: 0.72rem;
+            color: var(--text-dim);
+            margin: 0;
+        }
+
+        .modal-footer {
+            flex-shrink: 0;
+            padding: 16px 24px;
+            background: #0d0e11;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .modal-footer .btn {
+            height: 42px;
+            padding: 0 22px;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            cursor: pointer;
+        }
+
+        .modal-footer .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .modal-footer .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.18);
+        }
+
+        .modal-footer .btn-primary {
+            background: #ffffff;
+            color: #090a0c;
+            border: 1px solid #ffffff;
+        }
+
+        .modal-footer .btn-primary:hover {
+            background: #e6e6e6;
+            border-color: #e6e6e6;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 15px rgba(255, 255, 255, 0.15);
+        }
+
+        .row-flex {
+            display: flex;
+            align-items: center;
+        }
+
+        .justify-between {
+            justify-content: space-between;
+        }
+
+        .emoji-tags-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .emoji-tag {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+    </style>
+
+<%- include('partials/iconsax-helper') %>
+
+    <body data-success="<%= (typeof success !== 'undefined' && success) ? 'true' : 'false' %>" data-success-title="<%= t('dash.cmds_saved') %>"
+        data-success-message="<%= t('dash.js_success_msg') %>">
+        <div class="app-container">
+            <%- include('partials/sidebar', { active: 'auto-interaction' }) %>
+                <div class="main-wrapper">
+                    <%- include('partials/topbar', { title: t('sidebar.auto_interaction') }) %>
+
+                    <div class="content-area">
+                        <div class="page-title fade-in header-flex-mobile">
+                            <div class="title-left">
+                                <p class="page-eyebrow">Auto Reaction & Response</p>
+                                <h1 style="font-family: var(--font-jakarta), 'Cairo', sans-serif;"><%= t('sidebar.auto_interaction') %></h1>
+                                <p class="page-subtitle"><%= t('dash.ai_subtitle') %></p>
+                            </div>
+                            <div class="title-right">
+                                <button class="btn btn-primary" onclick="openCreateModal()"
+                                    style="border-radius: 12px; height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; padding: 0 20px; font-weight: 700;">
+                                    <span><%= t('dash.ai_create_btn') %></span>
+                                    <%- getIconsaxHelper('magic-star', 'width: 18px; height: 18px; color: #090a0c;') %>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="table-box glass-panel fade-in" style="border-radius: 20px;">
+                            <table class="premium-table responsive-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 18%;"><%= t('dash.ai_col_ch') %></th>
+                                        <th style="width: 16%;"><%= t('dash.ai_col_emojis') %></th>
+                                        <th style="width: 26%;"><%= t('dash.ai_col_msg') %></th>
+                                        <th style="width: 10%;"><%= t('dash.ai_col_img') %></th>
+                                        <th style="width: 10%;"><%= t('dash.ai_col_bots') %></th>
+                                        <th style="width: 10%;"><%= t('dash.ai_col_status') %></th>
+                                        <th style="width: 10%; text-align: center;"><%= t('dash.ai_col_ctrl') %></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <% if (interactions.length===0) { %>
+                                        <tr>
+                                            <td colspan="7" class="empty-state" style="padding: 80px 40px !important;">
+                                                <div class="empty-icon" style="color: #ffffff; opacity: 0.25; display: flex; align-items: center; justify-content: center; margin-bottom: 12px;">
+                                                    <%- getIconsaxHelper('magic-star', 'width: 56px; height: 56px;') %>
+                                                </div>
+                                                <h3
+                                                    style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-weight: 800; color: #fff;">
+                                                    <%= t('dash.ai_empty_t') %></h3>
+                                                <p style="font-size: 0.88rem; color: var(--text-dim); margin-top: 6px;">
+                                                    <%= t('dash.ai_empty_d') %></p>
+                                            </td>
+                                        </tr>
+                                        <% } %>
+                                            <% interactions.forEach(inter=> {
+                                                const chan = channels.find(c => c.id === inter.channelId);
+                                                %>
+                                                <tr>
+                                                    <td data-label="<%= t('dash.ai_col_ch') %>">
+                                                        <div class="trigger-group">
+                                                            <div class="trigger-indicator"></div>
+                                                            <span class="trigger-label"
+                                                                style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-size: 0.95rem; display: inline-flex; align-items: center;">
+                                                                <%- getIconsaxHelper('hashtag', 'width: 14px; height: 14px; margin-left: 5px; opacity: 0.5;') %>
+                                                                <%= chan ? chan.name : t('dash.ai_unknown_ch') +
+                                                                    inter.channelId + ')' %>
+                                                            </span>
+                                                        </div>
+                                                    </td>
+                                                    <td data-label="<%= t('dash.ai_col_emojis') %>">
+                                                        <div class="emoji-tags-list">
+                                                            <% if (inter.actions && inter.actions.reactions &&
+                                                                inter.actions.reactions.length> 0) { %>
+                                                                <% inter.actions.reactions.forEach(react=> {
+                                                                    const isCustom = react.length > 5;
+                                                                    if (isCustom) {
+                                                                    const url =
+                                                                    `https://cdn.discordapp.com/emojis/${react}.png`;
+                                                                    %>
+                                                                    <span class="emoji-tag" title="<%= t('dash.ai_custom_emoji') %>"
+                                                                        style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 4px 8px;">
+                                                                        <img src="<%= url %>"
+                                                                            class="discord-emoji-thumb"
+                                                                            style="width: 20px; height: 20px; object-fit: contain;">
+                                                                    </span>
+                                                                    <% } else { %>
+                                                                        <span class="emoji-tag"
+                                                                            style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 4px 8px; font-family: var(--font-jakarta), sans-serif;">
+                                                                            <%= react %>
+                                                                        </span>
+                                                                        <% } }); %>
+                                                                            <% } else { %>
+                                                                                <span class="emoji-tag"
+                                                                                    style="opacity: 0.4; background: transparent; border: none; font-size: 0.85rem;"><%= t('dash.ai_no_emojis') %></span>
+                                                                                <% } %>
+                                                        </div>
+                                                    </td>
+                                                    <td data-label="<%= t('dash.ai_col_msg') %>">
+                                                        <div class="reply-preview" style="font-size: 0.88rem;">
+                                                            <%= inter.actions && inter.actions.message ?
+                                                                inter.actions.message : t('dash.ai_no_msg') %>
+                                                        </div>
+                                                    </td>
+                                                    <td data-label="<%= t('dash.ai_col_img') %>">
+                                                        <% if (inter.actions && inter.actions.image) { %>
+                                                            <div class="image-preview-thumb"
+                                                                onclick="window.open('<%= inter.actions.image %>', '_blank')">
+                                                                <img src="<%= inter.actions.image %>"
+                                                                    style="width: 44px; height: 44px; border-radius: 8px; object-fit: cover; border: 1px solid rgba(255,255,255,0.1); cursor: pointer; transition: all 0.2s ease;">
+                                                            </div>
+                                                            <% } else { %>
+                                                                <span style="opacity: 0.4; font-size: 0.85rem;"><%= t('dash.ai_no_img') %></span>
+                                                                <% } %>
+                                                    </td>
+                                                    <td data-label="<%= t('dash.ai_col_bots') %>">
+                                                        <% if (inter.replyToBots) { %>
+                                                            <span class="badge badge-enabled"><%- getIconsaxHelper('tick-circle', 'width: 13px; height: 13px; margin-left: 4px; display: inline-block; vertical-align: middle;') %> <%= (typeof lang !== 'undefined' && lang === 'en') ? 'Yes' : 'نعم' %></span>
+                                                            <% } else { %>
+                                                                <span class="badge badge-disabled"><%- getIconsaxHelper('close-circle', 'width: 13px; height: 13px; margin-left: 4px; display: inline-block; vertical-align: middle;') %> <%= (typeof lang !== 'undefined' && lang === 'en') ? 'No' : 'لا' %></span>
+                                                                <% } %>
+                                                    </td>
+                                                    <td data-label="<%= t('dash.ai_col_status') %>">
+                                                        <% if (inter.isEnabled) { %>
+                                                            <span class="badge badge-enabled"><svg class="svg-icon" width="8" height="8" viewBox="0 0 24 24" fill="currentColor" stroke="none" style="margin-left: 5px; display: inline-block; vertical-align: middle;"><circle cx="12" cy="12" r="10"></circle></svg><%= t('common.enabled') %></span>
+                                                            <% } else { %>
+                                                                <span class="badge badge-disabled"><svg class="svg-icon" width="8" height="8" viewBox="0 0 24 24" fill="currentColor" stroke="none" style="margin-left: 5px; display: inline-block; vertical-align: middle;"><circle cx="12" cy="12" r="10"></circle></svg><%= t('common.disabled') %></span>
+                                                                <% } %>
+                                                    </td>
+                                                    <td data-label="<%= t('dash.ai_col_ctrl') %>">
+                                                        <div class="action-buttons-center">
+                                                            <button class="btn-icon"
+                                                                onclick="editInteraction('<%= inter._id %>')"
+                                                                title="<%= t('dash.ar_edit') %>" style="display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 8px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); color: #ffffff;">
+                                                                <%- getIconsaxHelper('edit', 'width: 16px; height: 16px;') %>
+                                                            </button>
+                                                            <form
+                                                                action="/dashboard/auto-interaction/delete/<%= inter._id %>"
+                                                                method="POST" style="margin: 0; display: inline-flex;"
+                                                                onsubmit="return confirmDelete(event, '<%= t(`dash.js_are_you_sure`) %>', '<%= t(`dash.ai_del_confirm`) %>')">
+                                                                <button type="submit" class="btn-icon delete-btn"
+                                                                    title="<%= t('dash.ar_delete') %>" style="display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 8px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); color: var(--text-dim);">
+                                                                    <%- getIconsaxHelper('trash', 'width: 16px; height: 16px;') %>
+                                                                </button>
+                                                            </form>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                                <% }) %>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="premium-modal" id="interactionModal" style="display: none;">
+                            <div class="modal-overlay" onclick="closeModal()"></div>
+                            <div class="modal-content fade-in">
+                                <div class="modal-header">
+                                    <div style="display: flex; align-items: center; gap: 10px;">
+                                        <div class="tv-panel-icon" style="width: 36px; height: 36px;">
+                                            <%- getIconsaxHelper('magic-star', 'width: 18px; height: 18px;') %>
+                                        </div>
+                                        <h2 id="modalTitle" style="margin: 0; font-size: 1.15rem; font-family: var(--font-jakarta), 'Cairo', sans-serif;"><%= t('dash.ai_modal_add') %></h2>
+                                    </div>
+                                    <button type="button" class="close-btn" onclick="closeModal()" title="<%= t('dash.ai_close') %>" style="display: flex; align-items: center; justify-content: center;">
+                                        <%- getIconsaxHelper('close-circle', 'width: 18px; height: 18px;') %>
+                                    </button>
+                                </div>
+                                <form id="interactionForm" action="/dashboard/auto-interaction/save" method="POST"
+                                    enctype="multipart/form-data">
+                                    <input type="hidden" name="id" id="interactionId">
+                                    <input type="hidden" name="reactions" id="reactionsInput">
+                                    <input type="hidden" name="isEnabled" id="isEnabledInput" value="true">
+                                    <div class="modal-body">
+                                        <div class="input-group">
+                                            <label class="input-label" style="display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 0.88rem; color: #ffffff; margin-bottom: 8px;">
+                                                <%- getIconsaxHelper('hashtag', 'width: 16px; height: 16px; color: #ffffff; opacity: 0.8;') %>
+                                                <%= t('dash.ai_col_ch') %>
+                                            </label>
+                                            <div class="roles-multiselect single-select channels-select glowing-input">
+                                                <div class="selected-tags">
+                                                    <span class="placeholder"><%= t('dash.ai_pick_ch_ph') %></span>
+                                                </div>
+                                                <input type="hidden" name="channelId">
+                                                <div class="dropdown-menu">
+                                                    <input type="text" class="search-input-field"
+                                                        placeholder="<%= t('dash.ai_search_ch') %>" onclick="event.stopPropagation()">
+                                                    <div class="options-list">
+                                                        <% const textChannels=channels.filter(c=> c.type === 0);
+                                                            textChannels.forEach(c => {
+                                                            %>
+                                                            <div class="role-option" data-id="<%= c.id %>"
+                                                                data-name="<%= c.name %>" data-key="channelId" style="display: flex; align-items: center;">
+                                                                <%- getIconsaxHelper('hashtag', 'width: 14px; height: 14px; margin-left: 8px; opacity: 0.5; vertical-align: middle;', 'svg-icon') %>
+                                                                <%= c.name %>
+                                                            </div>
+                                                            <% }) %>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="input-group">
+                                            <label class="input-label" style="display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 0.88rem; color: #ffffff; margin-bottom: 8px;">
+                                                <%- getIconsaxHelper('document-text-1', 'width: 16px; height: 16px; color: #ffffff; opacity: 0.8;') %>
+                                                <%= t('dash.ai_msg_opt') %>
+                                            </label>
+                                            <textarea name="messageContent" id="messageContent" rows="3"
+                                                placeholder="<%= t('dash.ai_msg_ph') %>"></textarea>
+                                        </div>
+                                        <div class="input-group">
+                                            <label class="input-label" style="display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 0.88rem; color: #ffffff; margin-bottom: 8px;">
+                                                <%- getIconsaxHelper('gallery', 'width: 16px; height: 16px; color: #ffffff; opacity: 0.8;') %>
+                                                <%= t('dash.ai_img_opt') %>
+                                            </label>
+                                            <div class="image-upload-wrapper">
+                                                <input type="file" name="image" id="imageInput" style="display: none;"
+                                                    accept="image/*" onchange="previewImage(this)">
+                                                <div class="upload-zone" id="imagePreview"
+                                                    onclick="document.getElementById('imageInput').click()">
+                                                    <div class="upload-icon-wrap">
+                                                        <%- getIconsaxHelper('gallery', 'width: 20px; height: 20px; color: #ffffff;') %>
+                                                    </div>
+                                                    <div class="upload-text-wrap">
+                                                        <span class="upload-title"><%= t('dash.ai_upload_t') %></span>
+                                                        <span class="upload-desc"><%= t('dash.ai_upload_d') %></span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="input-group" style="position: relative;">
+                                            <label class="input-label" style="display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 0.88rem; color: #ffffff; margin-bottom: 8px;">
+                                                <%- getIconsaxHelper('magic-star', 'width: 16px; height: 16px; color: #ffffff; opacity: 0.8;') %>
+                                                <%= t('dash.ai_emojis_lbl') %>
+                                            </label>
+                                            <div class="reactions-picker-row">
+                                                <button type="button" class="btn-picker-open-neo"
+                                                    onclick="toggleEmojiPicker(event)" style="display: inline-flex; align-items: center; gap: 8px;">
+                                                    <%- getIconsaxHelper('magic-star', 'width: 16px; height: 16px; color: #ffffff;') %>
+                                                    <span><%= t('dash.ai_pick_emojis') %></span>
+                                                </button>
+                                                <div id="selectedEmojis" class="selected-emojis-container">
+                                                </div>
+                                            </div>
+                                            <div id="emojiPicker" class="emoji-picker-popover">
+                                                <div class="emoji-picker-header">
+                                                    <input type="text" id="emojiFilter" placeholder="<%= t('dash.ai_emoji_search') %>"
+                                                        oninput="filterEmojis()">
+                                                    <div class="emoji-category-buttons">
+                                                        <button type="button" class="cat-btn" data-cat="guild"
+                                                            title="<%= t('dash.ai_e_guild') %>"><%- getIconsaxHelper('element-4', 'width: 14px; height: 14px;', 'svg-icon') %></button>
+                                                        <button type="button" class="cat-btn" data-cat="recent"
+                                                            title="<%= t('dash.ai_e_recent') %>"><%- getIconsaxHelper('activity', 'width: 14px; height: 14px;', 'svg-icon') %></button>
+                                                        <button type="button" class="cat-btn" data-cat="smileys"
+                                                            title="<%= t('dash.ai_e_people') %>">😀</button>
+                                                        <button type="button" class="cat-btn" data-cat="nature"
+                                                            title="<%= t('dash.ai_e_nature') %>">🐶</button>
+                                                        <button type="button" class="cat-btn" data-cat="food"
+                                                            title="<%= t('dash.ai_e_food') %>">🍔</button>
+                                                        <button type="button" class="cat-btn" data-cat="activities"
+                                                            title="<%= t('dash.ai_e_act') %>">⚽</button>
+                                                        <button type="button" class="cat-btn" data-cat="travel"
+                                                            title="<%= t('dash.ai_e_travel') %>">✈️</button>
+                                                        <button type="button" class="cat-btn" data-cat="objects"
+                                                            title="<%= t('dash.ai_e_obj') %>">💡</button>
+                                                        <button type="button" class="cat-btn" data-cat="symbols"
+                                                            title="<%= t('dash.ai_e_sym') %>">❤️</button>
+                                                        <button type="button" class="cat-btn" data-cat="flags"
+                                                            title="<%= t('dash.ai_e_flags') %>">🏁</button>
+                                                    </div>
+                                                </div>
+                                                <div class="emoji-picker-body">
+                                                    <div class="emoji-category-section-neo" id="guildSection">
+                                                        <div class="category-section-title"><%= t('dash.ai_e_guild') %></div>
+                                                        <div class="emoji-grid-neo" id="guildEmojiGrid">
+                                                        </div>
+                                                    </div>
+                                                    <div class="emoji-category-section-neo" id="recentSection"
+                                                        style="display: none;">
+                                                        <div class="category-section-title"><%= t('dash.ai_e_recent') %></div>
+                                                        <div class="emoji-grid-neo" id="recentEmojiGrid">
+                                                        </div>
+                                                    </div>
+                                                    <div id="standardSection">
+                                                    </div>
+                                                </div>
+                                                <div class="emoji-picker-footer">
+                                                    <div class="emoji-picker-preview">
+                                                        <div id="previewBox" class="preview-box">😀</div>
+                                                        <div id="previewName" class="preview-name">smileys</div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="switches-grid">
+                                            <div class="switch-card">
+                                                <div class="switch-card-info">
+                                                    <span class="switch-card-title"><%= t('dash.ai_sw1_t') %></span>
+                                                    <p class="switch-card-desc"><%= t('dash.ai_sw1_d') %></p>
+                                                </div>
+                                                <label class="switch">
+                                                    <input type="checkbox" id="isEnabledCheckbox" checked
+                                                        onchange="document.getElementById('isEnabledInput').value = this.checked ? 'true' : 'false'">
+                                                    <span class="slider"></span>
+                                                </label>
+                                            </div>
+                                            <div class="switch-card">
+                                                <div class="switch-card-info">
+                                                    <span class="switch-card-title"><%= t('dash.ai_sw2_t') %></span>
+                                                    <p class="switch-card-desc"><%= t('dash.ai_sw2_d') %></p>
+                                                </div>
+                                                <label class="switch">
+                                                    <input type="checkbox" name="replyToBots" id="replyToBots">
+                                                    <span class="slider"></span>
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary"
+                                            onclick="closeModal()"><%= t('dash.js_cancel') %></button>
+                                        <button type="submit" class="btn btn-primary">
+                                            <span><%= t('dash.set_save') %></span>
+                                            <%- getIconsaxHelper('tick-circle', 'width: 17px; height: 17px; color: #090a0c;') %>
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+        </div>
+        <%- include('partials/command-palette') %>
+        <%- include('partials/notification-center') %>
+        <%- include('partials/scripts') %>
+            <div id="interactions-data" style="display: none;"><%- JSON.stringify(interactions) %></div>
+            <script>
+                const existingInteractions = JSON.parse(document.getElementById('interactions-data').textContent || '[]');
+            </script>
+            <script>
+                window.__AI_I18N__ = {
+                    errLoad: "<%= t('dash.ai_js_err_load') %>",
+                    noCustom: "<%= t('dash.ai_js_no_custom') %>",
+                    guildEmojis: "<%= t('dash.ai_e_guild') %>",
+                    smileys: "<%= t('dash.ai_e_people') %>",
+                    nature: "<%= t('dash.ai_e_nature') %>",
+                    food: "<%= t('dash.ai_e_food') %>",
+                    activities: "<%= t('dash.ai_e_act') %>",
+                    travel: "<%= t('dash.ai_e_travel') %>",
+                    objects: "<%= t('dash.ai_e_obj') %>",
+                    symbols: "<%= t('dash.ai_e_sym') %>",
+                    flags: "<%= t('dash.ai_e_flags') %>",
+                    max100: "<%= t('dash.ai_js_max_100') %>",
+                    addTitle: "<%= t('dash.ai_modal_add') %>",
+                    editTitle: "<%= t('dash.ai_js_edit') %>",
+                    uploadTitle: "<%= t('dash.ai_upload_t') %>",
+                    uploadDesc: "<%= t('dash.ai_upload_d') %>",
+                    pickCh: "<%= t('dash.ai_pick_ch_ph') %>"
+                };
+            </script>
+            <script src="/js/auto-interaction.js?v=2.6.7"></script>
+    </body>
+
+</html>

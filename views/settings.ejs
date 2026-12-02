@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="<%= typeof lang !== 'undefined' ? lang : 'ar' %>" dir="<%= typeof dir !== 'undefined' ? dir : 'rtl' %>">
+<%- include('partials/head', { title: t('dash.set_head') }) %>
+
+    <body data-success="<%= locals.success ? 'true' : 'false' %>">
+        <div class="app-container">
+            <%- include('partials/sidebar', { active: 'settings' }) %>
+                <div class="main-wrapper">
+                    <%- include('partials/topbar', { title: t('dash.set_topbar') }) %>
+
+                    <div class="content-area">
+                        <div class="page-title fade-in text-center" style="margin-bottom: 24px;">
+                            <p class="page-eyebrow">Core Configuration</p>
+                            <h1 style="font-family: var(--font-jakarta), 'Cairo', sans-serif;"><%= t('dash.set_title') %></h1>
+                            <p class="page-subtitle"><%= t('dash.set_subtitle') %></p>
+                        </div>
+                        
+                        <form id="settingsForm" action="/dashboard/settings" method="POST">
+                            
+                            <%- include('partials/iconsax-helper') %>
+                            <%
+
+                            function getIcon(item, isRoleField) { 
+                                if (isRoleField) return 'shield-security'; 
+                                return (item && item.type===2) ? 'volume-high' : 'hashtag'; 
+                            } 
+                            function getSvgIcon(iconName, className = '') {
+                                return getIconsaxHelper(iconName, 'width: 14px; height: 14px; margin-left: 6px;', className);
+                            }
+
+                            const channelArrays = ['BLACKLISTED_CHANNELS'];
+                            const roleArrays = ['GLOBAL_BYPASS_ROLE_IDS', 'AUTO_ROLE_IDS'];
+                            const channelIds = ['LOG_CHANNEL_ID', 'VOICE_CHANNEL_ID', 'WELCOME_CHANNEL_ID', 'INVITE_LOG_CHANNEL_ID', 'PANEL_CHANNEL_ID', 'AUTO_TOP_CHANNEL_ID'];
+                            const roleIds = ['NICK_ROLE_ID', 'PIC_ROLE_ID', 'TEXT_MUTED_ROLE_ID', 'PRISON_ROLE_ID'];
+
+                            function renderSettingField(s) {
+                                const isChannelArray=channelArrays.includes(s.key);
+                                const isRoleArray=roleArrays.includes(s.key);
+                                const isChannelId=channelIds.includes(s.key);
+                                const isRoleId=roleIds.includes(s.key);
+                                let htmlOutput="";
+                                const label=s.label || s.key;
+                                const desc=s.description || t('dash.set_desc_fallback');
+                                
+                                if (isChannelArray || isRoleArray) {
+                                    const isRoleField=isRoleArray;
+                                    const valStr = typeof s.value === 'string' ? s.value : (Array.isArray(s.value) ? s.value.join(',') : '');
+                                    const rawVal = valStr.split(',').map(v => v.trim()).filter(Boolean);
+                                    const list = isRoleField ? roles : channels;
+                                    const validItems = rawVal.map(id => list.find(c => c.id === id)).filter(Boolean);
+                                    const currentVal = validItems.map(item => item.id);
+                                    let tagsHtml = "";
+                                    validItems.forEach(item => {
+                                        const icon = isRoleField ? 'shield-halved' : 'hashtag';
+                                        tagsHtml += `<div class="role-tag" data-id="${item.id}" data-key="${s.key}" style="padding: 3px 8px; font-size: 0.8rem; border-radius: 6px;">
+                                            ${getIconsaxHelper('close-circle', 'width: 12px; height: 12px; margin-right: 8px;', 'remove-tag-btn')}
+                                            ${getSvgIcon(icon, 'role-tag-icon')}
+                                            ${item.name}
+                                        </div>`;
+                                    });
+                                    const pClass = currentVal.length > 0 ? "placeholder hidden" : "placeholder";
+                                    const listForOptions = isRoleField ? roles : channels.filter(c => c.type === 0);
+                                    htmlOutput = `
+                                    <div class="input-group full-width" style="margin-bottom: 0;">
+                                        <label class="input-label" style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-size: 0.88rem; margin-bottom: 6px;">${label}</label>
+                                        <div class="roles-multiselect glowing-input" style="border-radius: 10px; min-height: 42px; padding: 6px 12px;">
+                                            <div class="selected-tags" id="tags-${s.key}">${tagsHtml}<span class="${pClass}" style="font-size: 0.85rem;">${t('dash.set_select_ph')}</span></div>
+                                            <input type="hidden" name="${s.key}" id="input-${s.key}" value="${currentVal.join(',')}">
+                                            <div class="dropdown-menu glass-panel" style="border-radius: 12px;">
+                                                <input type="text" class="search-input-field" placeholder="${t('dash.set_search_ph')}" style="font-size: 0.85rem; padding: 8px 12px; border-radius: 8px;">
+                                                <div class="options-list">${listForOptions.map(item => `<div class="role-option ${currentVal.includes(item.id) ? 'selected' : ''}" data-id="${item.id}" data-name="${item.name}" style="font-size: 0.85rem; padding: 8px 12px;">${getSvgIcon(isRoleField ? 'shield-halved' : 'hashtag')}${item.name}</div>`).join('')}</div>
+                                            </div>
+                                        </div>
+                                        <p class="input-hint" style="font-size: 0.76rem; margin-top: 4px;">${desc}</p>
+                                    </div>`;
+                                } else if (isChannelId || isRoleId) {
+                                    const isRoleField = isRoleId;
+                                    const currentId = s.value || "";
+                                    let list = isRoleField ? roles : (s.key === 'VOICE_CHANNEL_ID' ? channels.filter(c => c.type === 2) : channels.filter(c => c.type === 0));
+                                    const sel = list.find(x => x.id === currentId);
+                                    const icon = getIcon(sel, isRoleField);
+                                    const borderStyleAttr = (sel && isRoleField) ? `style="border-left-color: ${sel.color || '#99aab5'};"` : "";
+                                    const tagHtml = sel ? `<div class="role-tag" data-id="${sel.id}" data-key="${s.key}" ${borderStyleAttr} style="padding: 3px 8px; font-size: 0.8rem; border-radius: 6px;">
+                                        ${getIconsaxHelper('close-circle', 'width: 12px; height: 12px; margin-right: 8px;', 'remove-tag-btn')}
+                                        ${getSvgIcon(icon, 'role-tag-icon')}
+                                        ${sel.name}</div>` : "";
+                                    const pClass = sel ? "placeholder hidden" : "placeholder";
+                                    htmlOutput = `
+                                    <div class="input-group" style="margin-bottom: 0;">
+                                        <label class="input-label" style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-size: 0.88rem; margin-bottom: 6px;">${label}</label>
+                                        <div class="roles-multiselect single-select glowing-input" style="border-radius: 10px; min-height: 42px; padding: 6px 12px;">
+                                            <div class="selected-tags" id="tags-${s.key}">${tagHtml}<span class="${pClass}" style="font-size: 0.85rem;">${t('dash.set_select_ph')}</span></div>
+                                            <input type="hidden" name="${s.key}" id="input-${s.key}" value="${currentId}">
+                                            <div class="dropdown-menu glass-panel" style="border-radius: 12px;">
+                                                <input type="text" class="search-input-field" placeholder="${t('dash.set_search_ph')}" style="font-size: 0.85rem; padding: 8px 12px; border-radius: 8px;">
+                                                <div class="options-list">
+                                                    <div class="role-option ${!currentId ? 'selected' : ''}" data-id="" data-name="None" style="font-size: 0.85rem; padding: 8px 12px;">None</div>
+                                                    ${list.map(item => `<div class="role-option ${currentId === item.id ? 'selected' : ''}" data-id="${item.id}" data-name="${item.name}" style="font-size: 0.85rem; padding: 8px 12px;">${getSvgIcon(getIcon(item, isRoleField))}${item.name}</div>`).join('')}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <p class="input-hint" style="font-size: 0.76rem; margin-top: 4px;">${desc}</p>
+                                    </div>`;
+                                } else {
+                                    const val = (typeof s.value === 'object' && s.value !== null) ? JSON.stringify(s.value) : s.value;
+                                    htmlOutput = `
+                                    <div class="input-group" style="margin-bottom: 0;">
+                                        <label class="input-label" style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-size: 0.88rem; margin-bottom: 6px;">${label}</label>
+                                        <input type="text" class="glowing-input" style="border-radius: 10px; padding: 10px 14px; font-size: 0.88rem;" name="${s.key}" value="${val}" placeholder="${s.key}">
+                                        <p class="input-hint" style="font-size: 0.76rem; margin-top: 4px;">${desc}</p>
+                                    </div>`;
+                                }
+                                return htmlOutput;
+                            }
+                            %>
+
+                            <div class="panel-section-card glass-panel fade-in" style="border-radius: 20px; padding: 24px; width: 100%; margin-bottom: 24px;">
+                                <div class="panel-header-mini" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.05); flex-wrap: wrap; gap: 12px;">
+                                    <div style="display: flex; align-items: center; gap: 12px;">
+                                        <div class="panel-icon-mini" style="background: rgba(255, 60, 65, 0.12); color: var(--primary, #ff3c41); width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,60,65,0.2);">
+                                            <%- getIconsaxHelper('gallery-edit', 'width: 18px; height: 18px;') %>
+                                        </div>
+                                        <div>
+                                            <h3 style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-size: 0.95rem; font-weight: 800; color: #fff;"><%= t('dash.set_cdn_t') %></h3>
+                                            <p style="font-size: 0.78rem; color: var(--text-dim, #94a3b8); margin-top: 2px;"><%= t('dash.set_cdn_d') %></p>
+                                        </div>
+                                    </div>
+                                    <span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 700;">
+                                        Direct Discord CDN
+                                    </span>
+                                </div>
+
+                                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
+                                    
+                                    <div class="glass-panel" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between;">
+                                        <div>
+                                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+                                                <div style="display: flex; align-items: center; gap: 8px;">
+                                                    <span style="color: #60a5fa;"><%- getIconsaxHelper('user', 'width: 16px; height: 16px;') %></span>
+                                                    <h4 style="font-size: 0.9rem; font-weight: 700; color: #fff; margin: 0;"><%= t('dash.set_av_t') %></h4>
+                                                </div>
+                                                <span style="font-size: 0.72rem; color: var(--text-dim, #94a3b8);">PNG, JPG, GIF (Max 8MB)</span>
+                                            </div>
+
+                                            <div style="display: flex; align-items: center; gap: 16px; margin-bottom: 16px; background: rgba(0,0,0,0.2); padding: 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.04);">
+                                                <div style="position: relative; width: 68px; height: 68px; min-width: 68px;">
+                                                    <img id="avatarPreviewImg" src="<%= botUser && botUser.avatar ? botUser.avatar : '/assets/support.png' %>" alt="Bot Avatar" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255,255,255,0.15); box-shadow: 0 4px 14px rgba(0,0,0,0.4);">
+                                                    <span style="position: absolute; bottom: 2px; right: 2px; width: 14px; height: 14px; background: #22c55e; border-radius: 50%; border: 2px solid #0f172a;"></span>
+                                                </div>
+                                                <div>
+                                                    <div style="font-weight: 700; color: #fff; font-size: 0.88rem;"><%= botUser ? botUser.username : 'Bot' %></div>
+                                                    <div style="font-size: 0.75rem; color: var(--text-dim, #94a3b8); margin-top: 2px;"><%= t('dash.set_av_sub') %></div>
+                                                </div>
+                                            </div>
+
+                                            <input type="file" id="avatarFileInput" accept="image/png, image/jpeg, image/gif, image/webp" style="display: none;" onchange="handleAvatarFileSelect(this)">
+                                            <div id="avatarDropZone" onclick="document.getElementById('avatarFileInput').click()" style="border: 2px dashed rgba(255,255,255,0.12); border-radius: 12px; padding: 16px; text-align: center; cursor: pointer; transition: all 0.2s ease; background: rgba(255,255,255,0.01);">
+                                                <div style="color: var(--text-dim, #94a3b8); font-size: 0.82rem;" id="avatarDropText">
+                                                    <%- getIconsaxHelper('document-upload', 'width: 20px; height: 20px; margin-bottom: 4px; display: block; margin: 0 auto 6px auto;') %>
+                                                    <%= t('dash.set_av_drop') %>
+                                                </div>
+                                            </div>
+                                            <div id="avatarStatusMsg" style="display: none; margin-top: 10px; font-size: 0.8rem; padding: 8px 12px; border-radius: 8px;"></div>
+                                        </div>
+
+                                        <button type="button" id="uploadAvatarBtn" onclick="uploadBotAvatar()" disabled style="margin-top: 16px; width: 100%; height: 42px; border-radius: 10px; font-weight: 700; font-size: 0.85rem; display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--primary, #ff3c41); color: #fff; border: none; cursor: pointer; opacity: 0.5; transition: all 0.2s;">
+                                            <%- getIconsaxHelper('cloud-upload', 'width: 16px; height: 16px;') %>
+                                            <span><%= t('dash.set_av_btn') %></span>
+                                        </button>
+                                    </div>
+
+                                    <div class="glass-panel" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between;">
+                                        <div>
+                                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+                                                <div style="display: flex; align-items: center; gap: 8px;">
+                                                    <span style="color: #a855f7;"><%- getIconsaxHelper('image', 'width: 16px; height: 16px;') %></span>
+                                                    <h4 style="font-size: 0.9rem; font-weight: 700; color: #fff; margin: 0;"><%= t('dash.set_bn_t') %></h4>
+                                                </div>
+                                                <span style="font-size: 0.72rem; color: var(--text-dim, #94a3b8);">PNG, JPG, GIF (Max 8MB)</span>
+                                            </div>
+
+                                            <div style="margin-bottom: 16px; background: rgba(0,0,0,0.2); padding: 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.04);">
+                                                <div style="width: 100%; height: 68px; border-radius: 8px; overflow: hidden; background: linear-gradient(135deg, rgba(255,60,65,0.3), rgba(168,85,247,0.3)); display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.1);">
+                                                    <img id="bannerPreviewImg" src="<%= botUser && botUser.banner ? botUser.banner : '' %>" alt="Bot Banner" <%- `style="width: 100%; height: 100%; object-fit: cover; display: ${botUser && botUser.banner ? 'block' : 'none'};"` %>>
+                                                    <span id="bannerEmptyPlaceholder" <%- `style="font-size: 0.78rem; color: var(--text-dim, #94a3b8); display: ${botUser && botUser.banner ? 'none' : 'block'};"` %>><%= t('dash.set_bn_empty') %></span>
+                                                </div>
+                                            </div>
+
+                                            <input type="file" id="bannerFileInput" accept="image/png, image/jpeg, image/gif, image/webp" style="display: none;" onchange="handleBannerFileSelect(this)">
+                                            <div id="bannerDropZone" onclick="document.getElementById('bannerFileInput').click()" style="border: 2px dashed rgba(255,255,255,0.12); border-radius: 12px; padding: 16px; text-align: center; cursor: pointer; transition: all 0.2s ease; background: rgba(255,255,255,0.01);">
+                                                <div style="color: var(--text-dim, #94a3b8); font-size: 0.82rem;" id="bannerDropText">
+                                                    <%- getIconsaxHelper('document-upload', 'width: 20px; height: 20px; margin-bottom: 4px; display: block; margin: 0 auto 6px auto;') %>
+                                                    <%= t('dash.set_bn_drop') %>
+                                                </div>
+                                            </div>
+                                            <div id="bannerStatusMsg" style="display: none; margin-top: 10px; font-size: 0.8rem; padding: 8px 12px; border-radius: 8px;"></div>
+                                        </div>
+
+                                        <button type="button" id="uploadBannerBtn" onclick="uploadBotBanner()" disabled style="margin-top: 16px; width: 100%; height: 42px; border-radius: 10px; font-weight: 700; font-size: 0.85rem; display: flex; align-items: center; justify-content: center; gap: 8px; background: #9333ea; color: #fff; border: none; cursor: pointer; opacity: 0.5; transition: all 0.2s;">
+                                            <%- getIconsaxHelper('cloud-upload', 'width: 16px; height: 16px;') %>
+                                            <span><%= t('dash.set_bn_btn') %></span>
+                                        </button>
+                                    </div>
+
+                                </div>
+                            </div>
+
+                            <%
+                                const currentBotLangVal = (settings.find(s => s.key === 'BOT_LANG')?.value || 'ar').toLowerCase() === 'en' ? 'en' : 'ar';
+                                const currentDashLangVal = (settings.find(s => s.key === 'DASHBOARD_LANG')?.value || 'ar').toLowerCase() === 'en' ? 'en' : 'ar';
+                            %>
+                            <div class="panel-section-card glass-panel fade-in"
+                                style="border-radius: 20px; padding: 24px; width: 100%; margin-bottom: 24px;">
+                                <div class="panel-header-mini" style="display: flex; align-items: center; gap: 12px; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.05);">
+                                    <div class="panel-icon-mini" style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(56, 189, 248, 0.25);">
+                                        <%- getIconsaxHelper('global', 'width: 18px; height: 18px;') %>
+                                    </div>
+                                    <div>
+                                        <h3 style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-size: 0.95rem; font-weight: 800; color: #fff;"><%= t('dash.set_lang_t') %></h3>
+                                        <p style="font-size: 0.78rem; color: var(--text-dim); margin-top: 2px;"><%= t('dash.set_lang_d') %></p>
+                                    </div>
+                                </div>
+
+                                <div class="settings-form-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px;">
+                                    <div class="input-group" style="margin-bottom: 0;">
+                                        <label class="input-label" style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-size: 0.88rem; margin-bottom: 6px;"><%= t('dash.set_bot_lang_lbl') %></label>
+                                        <select name="BOT_LANG" class="glowing-input no-search" data-no-search="true" style="border-radius: 10px; padding: 10px 14px; font-size: 0.88rem; background: rgba(20,21,26,0.9); color: #fff;">
+                                            <option value="ar" <%= currentBotLangVal === 'ar' ? 'selected' : '' %>>العربية (Arabic - ar)</option>
+                                            <option value="en" <%= currentBotLangVal === 'en' ? 'selected' : '' %>>English (الإنجليزية - en)</option>
+                                        </select>
+                                        <p class="input-hint" style="font-size: 0.76rem; margin-top: 4px;"><%= t('dash.set_bot_lang_hint') %></p>
+                                    </div>
+
+                                    <div class="input-group" style="margin-bottom: 0;">
+                                        <label class="input-label" style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-size: 0.88rem; margin-bottom: 6px;"><%= t('dash.set_dash_lang_lbl') %></label>
+                                        <select name="DASHBOARD_LANG" class="glowing-input no-search" data-no-search="true" style="border-radius: 10px; padding: 10px 14px; font-size: 0.88rem; background: rgba(20,21,26,0.9); color: #fff;">
+                                            <option value="ar" <%= currentDashLangVal === 'ar' ? 'selected' : '' %>>العربية (Arabic - ar)</option>
+                                            <option value="en" <%= currentDashLangVal === 'en' ? 'selected' : '' %>>English (الإنجليزية - en)</option>
+                                        </select>
+                                        <p class="input-hint" style="font-size: 0.76rem; margin-top: 4px;"><%= t('dash.set_dash_lang_hint') %></p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="panel-section-card glass-panel fade-in"
+                                style="border-radius: 20px; padding: 24px; width: 100%; margin-bottom: 24px;">
+                                
+                                <div class="panel-header-mini" style="display: flex; align-items: center; gap: 12px; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.05);">
+                                    <div class="panel-icon-mini" style="background: rgba(255, 255, 255, 0.08); color: #ffffff; width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.1);">
+                                        <%- getIconsaxHelper('setting-4', 'width: 18px; height: 18px;') %>
+                                    </div>
+                                    <div>
+                                        <h3 style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-size: 0.95rem; font-weight: 800; color: #fff;"><%= t('dash.set_vars_t') %></h3>
+                                        <p style="font-size: 0.78rem; color: var(--text-dim); margin-top: 2px;"><%= t('dash.set_vars_d') %></p>
+                                    </div>
+                                </div>
+
+                                <div class="settings-form-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px;">
+                                    <% settings.filter(s => s.key !== 'AI_CHANNEL_ID' && s.key !== 'BOT_LANG' && s.key !== 'DASHBOARD_LANG').forEach(function(s) { %>
+                                        <%- renderSettingField(s) %>
+                                    <% }) %>
+                                </div>
+
+                            </div>
+
+                            <div class="save-bar" id="saveBar" style="border-radius: 100px;">
+                                <div class="save-bar-icon"
+                                    style="background: rgba(255, 255, 255, 0.08); color: #ffffff; box-shadow: 0 0 15px rgba(255, 255, 255, 0.1);">
+                                    <%- getIconsaxHelper('save-2', 'width: 22px; height: 22px;') %>
+                                </div>
+                                <div class="save-bar-content">
+                                    <div class="save-bar-text">
+                                        <h3 style="font-family: var(--font-jakarta), 'Cairo', sans-serif;"><%= t('dash.set_unsaved_t') %></h3>
+                                        <p><%= t('dash.set_unsaved_d') %></p>
+                                    </div>
+                                </div>
+                                <div class="save-bar-actions">
+                                    <button type="button" class="btn btn-undo discard-btn"
+                                        style="border-radius: 12px; height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;">
+                                        <%= t('dash.set_undo') %> <%- getIconsaxHelper('arrow-circle-left', 'width: 18px; height: 18px;') %>
+                                    </button>
+                                    <button type="submit" class="btn btn-save-vibrant"
+                                        style="border-radius: 12px; height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;">
+                                        <%= t('dash.set_save') %> <%- getIconsaxHelper('tick-circle', 'width: 18px; height: 18px;') %>
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                        
+                        <%- include('partials/command-palette') %>
+                        <%- include('partials/notification-center') %>
+                        <%- include('partials/scripts') %>
+
+                        <script>
+                            let selectedAvatarFile = null;
+                            let selectedBannerFile = null;
+
+                            function handleAvatarFileSelect(input) {
+                                if (input.files && input.files[0]) {
+                                    selectedAvatarFile = input.files[0];
+                                    const reader = new FileReader();
+                                    reader.onload = function(e) {
+                                        document.getElementById('avatarPreviewImg').src = e.target.result;
+                                    };
+                                    reader.readAsDataURL(selectedAvatarFile);
+                                    
+                                    const dropText = document.getElementById('avatarDropText');
+                                    dropText.innerHTML = `<span style="color:#60a5fa; font-weight:700;"><%= t('dash.set_ready') %></span> ${selectedAvatarFile.name} (${(selectedAvatarFile.size / 1024).toFixed(1)} KB)`;
+                                    
+                                    const btn = document.getElementById('uploadAvatarBtn');
+                                    btn.disabled = false;
+                                    btn.style.opacity = '1';
+                                    
+                                    const status = document.getElementById('avatarStatusMsg');
+                                    status.style.display = 'none';
+                                }
+                            }
+
+                            function handleBannerFileSelect(input) {
+                                if (input.files && input.files[0]) {
+                                    selectedBannerFile = input.files[0];
+                                    const reader = new FileReader();
+                                    reader.onload = function(e) {
+                                        const img = document.getElementById('bannerPreviewImg');
+                                        img.src = e.target.result;
+                                        img.style.display = 'block';
+                                        const placeholder = document.getElementById('bannerEmptyPlaceholder');
+                                        if (placeholder) placeholder.style.display = 'none';
+                                    };
+                                    reader.readAsDataURL(selectedBannerFile);
+                                    
+                                    const dropText = document.getElementById('bannerDropText');
+                                    dropText.innerHTML = `<span style="color:#a855f7; font-weight:700;"><%= t('dash.set_ready') %></span> ${selectedBannerFile.name} (${(selectedBannerFile.size / 1024).toFixed(1)} KB)`;
+                                    
+                                    const btn = document.getElementById('uploadBannerBtn');
+                                    btn.disabled = false;
+                                    btn.style.opacity = '1';
+                                    
+                                    const status = document.getElementById('bannerStatusMsg');
+                                    status.style.display = 'none';
+                                }
+                            }
+
+                            function setupDragAndDrop(zoneId, inputId, handler) {
+                                const zone = document.getElementById(zoneId);
+                                if (!zone) return;
+                                ['dragenter', 'dragover'].forEach(eventName => {
+                                    zone.addEventListener(eventName, (e) => {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        zone.style.borderColor = 'var(--primary, #ff3c41)';
+                                        zone.style.background = 'rgba(255, 60, 65, 0.05)';
+                                    }, false);
+                                });
+                                ['dragleave', 'drop'].forEach(eventName => {
+                                    zone.addEventListener(eventName, (e) => {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        zone.style.borderColor = 'rgba(255,255,255,0.12)';
+                                        zone.style.background = 'rgba(255,255,255,0.01)';
+                                    }, false);
+                                });
+                                zone.addEventListener('drop', (e) => {
+                                    const dt = e.dataTransfer;
+                                    const files = dt.files;
+                                    if (files && files.length > 0) {
+                                        const input = document.getElementById(inputId);
+                                        input.files = files;
+                                        handler(input);
+                                    }
+                                }, false);
+                            }
+
+                            document.addEventListener('DOMContentLoaded', () => {
+                                setupDragAndDrop('avatarDropZone', 'avatarFileInput', handleAvatarFileSelect);
+                                setupDragAndDrop('bannerDropZone', 'bannerFileInput', handleBannerFileSelect);
+                            });
+
+                            async function uploadBotAvatar() {
+                                if (!selectedAvatarFile) return;
+                                const btn = document.getElementById('uploadAvatarBtn');
+                                const status = document.getElementById('avatarStatusMsg');
+                                btn.disabled = true;
+                                btn.style.opacity = '0.6';
+                                const originalText = btn.innerHTML;
+                                btn.innerHTML = "<span><%= t('dash.set_uploading') %></span>";
+
+                                const formData = new FormData();
+                                formData.append('avatar', selectedAvatarFile);
+
+                                try {
+                                    const res = await fetch('/dashboard/settings/avatar', {
+                                        method: 'POST',
+                                        body: formData
+                                    });
+                                    const data = await res.json();
+                                    status.style.display = 'block';
+                                    if (res.ok && data.success) {
+                                        status.style.background = 'rgba(34, 197, 94, 0.15)';
+                                        status.style.color = '#4ade80';
+                                        status.style.border = '1px solid rgba(34, 197, 94, 0.3)';
+                                        status.textContent = data.message || "<%= t('dash.set_av_ok') %>";
+                                        if (data.url) {
+                                            document.getElementById('avatarPreviewImg').src = data.url;
+                                        }
+                                        btn.disabled = true;
+                                        btn.style.opacity = '0.5';
+                                    } else {
+                                        status.style.background = 'rgba(239, 68, 68, 0.15)';
+                                        status.style.color = '#f87171';
+                                        status.style.border = '1px solid rgba(239, 68, 68, 0.3)';
+                                        status.textContent = data.error || "<%= t('dash.set_av_err') %>";
+                                        btn.disabled = false;
+                                        btn.style.opacity = '1';
+                                    }
+                                } catch (err) {
+                                    status.style.display = 'block';
+                                    status.style.background = 'rgba(239, 68, 68, 0.15)';
+                                    status.style.color = '#f87171';
+                                    status.style.border = '1px solid rgba(239, 68, 68, 0.3)';
+                                    status.textContent = "<%= t('dash.set_conn_err') %>";
+                                    btn.disabled = false;
+                                    btn.style.opacity = '1';
+                                } finally {
+                                    btn.innerHTML = originalText;
+                                }
+                            }
+
+                            async function uploadBotBanner() {
+                                if (!selectedBannerFile) return;
+                                const btn = document.getElementById('uploadBannerBtn');
+                                const status = document.getElementById('bannerStatusMsg');
+                                btn.disabled = true;
+                                btn.style.opacity = '0.6';
+                                const originalText = btn.innerHTML;
+                                btn.innerHTML = "<span><%= t('dash.set_uploading') %></span>";
+
+                                const formData = new FormData();
+                                formData.append('banner', selectedBannerFile);
+
+                                try {
+                                    const res = await fetch('/dashboard/settings/banner', {
+                                        method: 'POST',
+                                        body: formData
+                                    });
+                                    const data = await res.json();
+                                    status.style.display = 'block';
+                                    if (res.ok && data.success) {
+                                        status.style.background = 'rgba(34, 197, 94, 0.15)';
+                                        status.style.color = '#4ade80';
+                                        status.style.border = '1px solid rgba(34, 197, 94, 0.3)';
+                                        status.textContent = data.message || "<%= t('dash.set_bn_ok') %>";
+                                        if (data.url) {
+                                            const img = document.getElementById('bannerPreviewImg');
+                                            img.src = data.url;
+                                            img.style.display = 'block';
+                                            const placeholder = document.getElementById('bannerEmptyPlaceholder');
+                                            if (placeholder) placeholder.style.display = 'none';
+                                        }
+                                        btn.disabled = true;
+                                        btn.style.opacity = '0.5';
+                                    } else {
+                                        status.style.background = 'rgba(239, 68, 68, 0.15)';
+                                        status.style.color = '#f87171';
+                                        status.style.border = '1px solid rgba(239, 68, 68, 0.3)';
+                                        status.textContent = data.error || "<%= t('dash.set_bn_err') %>";
+                                        btn.disabled = false;
+                                        btn.style.opacity = '1';
+                                    }
+                                } catch (err) {
+                                    status.style.display = 'block';
+                                    status.style.background = 'rgba(239, 68, 68, 0.15)';
+                                    status.style.color = '#f87171';
+                                    status.style.border = '1px solid rgba(239, 68, 68, 0.3)';
+                                    status.textContent = "<%= t('dash.set_conn_err') %>";
+                                    btn.disabled = false;
+                                    btn.style.opacity = '1';
+                                } finally {
+                                    btn.innerHTML = originalText;
+                                }
+                            }
+                        </script>
+                    </div>
+                </div>
+        </div>
+    </body>
+
+</html>

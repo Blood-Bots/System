@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="<%= typeof lang !== 'undefined' ? lang : 'ar' %>" dir="<%= typeof dir !== 'undefined' ? dir : 'rtl' %>">
+<%- include('partials/head', { title: t('dash.sal_head') }) %>
+<%- include('partials/iconsax-helper') %>
+
+<style>
+    .salary-stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 18px;
+        margin-bottom: 24px;
+    }
+    @media (max-width: 1200px) {
+        .salary-stats-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+    @media (max-width: 600px) {
+        .salary-stats-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+    .salary-card {
+        background: rgba(24, 25, 30, 0.7);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 18px;
+        padding: 20px;
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .salary-card:hover {
+        transform: translateY(-3px);
+        border-color: rgba(255, 255, 255, 0.18);
+    }
+    .salary-card-head {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 12px;
+    }
+    .salary-card-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: #ffffff;
+    }
+    .salary-card-title {
+        font-size: 0.85rem;
+        color: var(--text-dim);
+        font-family: var(--font-jakarta), 'Cairo', sans-serif;
+    }
+    .salary-card-value {
+        font-size: 1.6rem;
+        font-weight: 800;
+        color: #ffffff;
+        font-family: 'JetBrains Mono', monospace;
+    }
+    .simulator-box {
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px dashed rgba(255, 255, 255, 0.12);
+        border-radius: 16px;
+        padding: 20px;
+        margin-top: 20px;
+    }
+</style>
+
+<body data-success="<%= locals.success ? 'true' : 'false' %>">
+    <div class="app-container">
+        <%- include('partials/sidebar', { active: 'salaries' }) %>
+        <div class="main-wrapper">
+            <%- include('partials/topbar', { title: t('dash.sal_head') }) %>
+
+            <div class="content-area">
+                <div class="page-title fade-in header-flex-mobile">
+                    <div class="title-left">
+                        <p class="page-eyebrow">Salaries & Financial Analytics</p>
+                        <h1 style="font-family: var(--font-jakarta), 'Cairo', sans-serif;"><%= t('dash.sal_title') %></h1>
+                        <p class="page-subtitle"><%= t('dash.sal_subtitle') %></p>
+                    </div>
+                </div>
+
+                <div class="salary-stats-grid fade-in">
+                    <div class="salary-card">
+                        <div class="salary-card-head">
+                            <div class="salary-card-icon" style="color: #22c55e; background: rgba(34, 197, 94, 0.1);">
+                                <%- getIconsaxHelper('calendar', 'width: 20px; height: 20px;') %>
+                            </div>
+                            <span class="salary-card-title"><%= t('dash.sal_c1') %></span>
+                        </div>
+                        <div class="salary-card-value" id="statToday" style="color: #22c55e;">-</div>
+                    </div>
+
+                    <div class="salary-card">
+                        <div class="salary-card-head">
+                            <div class="salary-card-icon" style="color: #38bdf8; background: rgba(56, 189, 248, 0.1);">
+                                <%- getIconsaxHelper('arrow-circle-left', 'width: 20px; height: 20px;') %>
+                            </div>
+                            <span class="salary-card-title"><%= t('dash.sal_c2') %></span>
+                        </div>
+                        <div class="salary-card-value" id="statYesterday" style="color: #38bdf8;">-</div>
+                    </div>
+
+                    <div class="salary-card">
+                        <div class="salary-card-head">
+                            <div class="salary-card-icon" style="color: #eab308; background: rgba(234, 179, 8, 0.1);">
+                                <%- getIconsaxHelper('magic-star', 'width: 20px; height: 20px;') %>
+                            </div>
+                            <span class="salary-card-title"><%= t('dash.sal_c3') %></span>
+                        </div>
+                        <div class="salary-card-value" id="statAllTime" style="color: #eab308;">-</div>
+                    </div>
+
+                    <div class="salary-card">
+                        <div class="salary-card-head">
+                            <div class="salary-card-icon" style="color: #a855f7; background: rgba(168, 85, 247, 0.1);">
+                                <%- getIconsaxHelper('setting-4', 'width: 20px; height: 20px;') %>
+                            </div>
+                            <span class="salary-card-title"><%= t('dash.sal_c4') %></span>
+                        </div>
+                        <div class="salary-card-value" id="statTiersCount" style="color: #a855f7;">-</div>
+                    </div>
+                </div>
+
+                <form id="salaryForm" action="/dashboard/salaries" method="POST" class="fade-in">
+                    <input type="hidden" name="SALARY_TIERS" id="salaryTiersHidden" value="<%= salaryTiers %>">
+
+                    <div class="panel-section-card glass-panel" style="border-radius: 20px; padding: 24px; margin-bottom: 24px;">
+                        <div class="panel-header-mini" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.05); flex-wrap: wrap; gap: 10px;">
+                            <div style="display: flex; align-items: center; gap: 12px;">
+                                <div class="panel-icon-mini" style="background: rgba(255, 255, 255, 0.08); color: #ffffff; width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.1);">
+                                    <%- getIconsaxHelper('setting-2', 'width: 18px; height: 18px;') %>
+                                </div>
+                                <div>
+                                    <h3 style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-size: 0.95rem; font-weight: 800; color: #fff;"><%= t('dash.sal_cfg_t') %></h3>
+                                    <p style="font-size: 0.78rem; color: var(--text-dim); margin-top: 2px;"><%= t('dash.sal_cfg_d') %></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="input-group full-width" style="margin-bottom: 24px;">
+                            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+                                <label class="input-label" style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-size: 0.9rem; font-weight: 700; color: #fff; margin-bottom: 0;">
+                                    <%= t('dash.sal_tiers_lbl') %>
+                                </label>
+                                <span style="font-size: 0.78rem; color: #38bdf8; background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.2); padding: 3px 10px; border-radius: 20px;">
+                                    <%= t('dash.sal_editor_badge') %>
+                                </span>
+                            </div>
+
+                            <div id="tiersBuilderContainer" style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px;">
+                            </div>
+
+                            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 8px;">
+                                <button type="button" id="btnAddTier" class="btn" style="background: rgba(34, 197, 94, 0.15); border: 1px dashed rgba(34, 197, 94, 0.4); color: #22c55e; border-radius: 12px; padding: 10px 18px; font-size: 0.85rem; font-weight: 700; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; transition: all 0.2s ease;">
+                                    <%- getIconsaxHelper('add-circle', 'width: 18px; height: 18px;') %>
+                                    <%= t('dash.sal_add_tier') %>
+                                </button>
+                                
+                                <div style="font-size: 0.78rem; color: var(--text-dim); background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.05); padding: 8px 14px; border-radius: 10px; font-family: 'JetBrains Mono', monospace;">
+                                    <%= t('dash.sal_compiled') %> <code id="tierPreviewString" style="color: #facc15; font-weight: 700;">-</code>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="settings-form-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 20px; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 20px; margin-top: 10px;">
+                            <div class="input-group">
+                                <label class="input-label" style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-size: 0.88rem; margin-bottom: 6px;">
+                                    <%= t('dash.sal_ch_lbl') %>
+                                </label>
+                                <select name="AUTO_TOP_CHANNEL_ID" class="glowing-input" style="border-radius: 10px; padding: 12px 14px; font-size: 0.88rem; background: rgba(20,21,26,0.9); color: #fff;">
+                                    <option value=""><%= t('dash.sal_ch_ph') %></option>
+                                    <% if (typeof channels !== 'undefined') { %>
+                                        <% channels.filter(c => c.type === 0).forEach(c => { %>
+                                            <option value="<%= c.id %>" <%= autoTopChannelId === c.id ? 'selected' : '' %>># <%= c.name %></option>
+                                        <% }); %>
+                                    <% } %>
+                                </select>
+                                <p class="input-hint" style="font-size: 0.76rem; margin-top: 6px; color: var(--text-dim);"><%= t('dash.sal_ch_hint') %></p>
+                            </div>
+                        </div>
+
+                        <div class="simulator-box" style="margin-top: 24px;">
+                            <h4 style="font-size: 0.9rem; font-weight: 800; color: #fff; margin-bottom: 10px; display: flex; align-items: center; gap: 8px;">
+                                <%- getIconsaxHelper('code-circle', 'width: 18px; height: 18px; color: #38bdf8;') %>
+                                <%= t('dash.sal_sim_t') %>
+                            </h4>
+                            <p style="font-size: 0.78rem; color: var(--text-dim); margin-bottom: 12px;"><%= t('dash.sal_sim_d') %></p>
+                            <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;" data-no-dirty="true">
+                                <input type="number" id="simMessagesInput" class="glowing-input" data-no-dirty="true" placeholder="<%= t('dash.sal_sim_ph') %>" style="max-width: 260px; border-radius: 10px; padding: 10px 14px; font-size: 0.88rem;">
+                                <button type="button" id="simCalcBtn" class="btn" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 10px; padding: 10px 20px; font-weight: 700; cursor: pointer;"><%= t('dash.sal_sim_btn') %></button>
+                                <div id="simResult" style="font-size: 1.1rem; font-weight: 800; font-family: 'JetBrains Mono', monospace; color: #22c55e;"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="save-bar" id="saveBar" style="border-radius: 100px;">
+                        <div class="save-bar-icon" style="background: rgba(34, 197, 94, 0.2); color: #22c55e;">
+                            <%- getIconsaxHelper('save-2', 'width: 22px; height: 22px;') %>
+                        </div>
+                        <div class="save-bar-content">
+                            <div class="save-bar-text">
+                                <h3 style="font-family: var(--font-jakarta), 'Cairo', sans-serif;"><%= t('dash.sal_unsaved_t') %></h3>
+                                <p><%= t('dash.sal_unsaved_d') %></p>
+                            </div>
+                        </div>
+                        <div class="save-bar-actions">
+                            <button type="button" class="btn btn-undo discard-btn" style="border-radius: 12px; height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;">
+                                <%= t('dash.sal_cancel') %> <%- getIconsaxHelper('arrow-circle-left', 'width: 18px; height: 18px;') %>
+                            </button>
+                            <button type="submit" class="btn btn-save-vibrant" style="border-radius: 12px; height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;">
+                                <%= t('dash.sal_save') %> <%- getIconsaxHelper('tick-circle', 'width: 18px; height: 18px;') %>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <div class="table-box glass-panel fade-in" style="border-radius: 20px; margin-top: 28px;">
+                    <div style="padding: 20px 24px 10px 24px; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; align-items: center; justify-content: space-between;">
+                        <h3 style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-size: 0.95rem; font-weight: 800; color: #fff;"><%= t('dash.sal_tbl_t') %></h3>
+                        <span class="badge" style="background: rgba(34, 197, 94, 0.15); color: #22c55e; border: 1px solid rgba(34, 197, 94, 0.3); padding: 4px 12px; border-radius: 20px; font-size: 0.78rem;"><%= t('dash.sal_live_badge') %></span>
+                    </div>
+
+                    <table class="premium-table responsive-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 10%; text-align: center;"><%= t('dash.sal_col_rank') %></th>
+                                <th style="width: 40%;"><%= t('dash.sal_col_member') %></th>
+                                <th style="width: 25%; text-align: center;"><%= t('dash.sal_col_msgs') %></th>
+                                <th style="width: 25%; text-align: center;"><%= t('dash.sal_col_pay') %></th>
+                            </tr>
+                        </thead>
+                        <tbody id="salaryTableBody">
+                        </tbody>
+                    </table>
+                </div>
+
+                <%- include('partials/command-palette') %>
+                <%- include('partials/notification-center') %>
+                <%- include('partials/scripts') %>
+
+                <script>
+                    document.addEventListener('DOMContentLoaded', () => {
+                        const statToday = document.getElementById('statToday');
+                        const statYesterday = document.getElementById('statYesterday');
+                        const statAllTime = document.getElementById('statAllTime');
+                        const statTiersCount = document.getElementById('statTiersCount');
+                        const salaryTableBody = document.getElementById('salaryTableBody');
+                        const salaryTiersHidden = document.getElementById('salaryTiersHidden');
+                        const tiersBuilderContainer = document.getElementById('tiersBuilderContainer');
+                        const btnAddTier = document.getElementById('btnAddTier');
+                        const tierPreviewString = document.getElementById('tierPreviewString');
+                        const saveBar = document.getElementById('saveBar');
+                        const salaryForm = document.getElementById('salaryForm');
+
+                        let parsedTiersData = [];
+
+                        const parseInitialString = (raw) => {
+                            if (!raw || typeof raw !== 'string') return [];
+                            const items = raw.split(',').map(s => s.trim()).filter(Boolean);
+                            const tiers = [];
+                            for (const item of items) {
+                                const parts = item.split('=').map(p => p.trim());
+                                if (parts.length >= 2) {
+                                    const msgs = parseInt(parts[0], 10);
+                                    const amtStr = parts[1].toLowerCase().replace(/m$/, '').trim();
+                                    const amt = parseFloat(amtStr);
+                                    if (!isNaN(msgs) && !isNaN(amt) && msgs > 0) {
+                                        tiers.push({ messages: msgs, millions: amt });
+                                    }
+                                }
+                            }
+                            tiers.sort((a, b) => a.messages - b.messages);
+                            return tiers;
+                        };
+
+                        let currentTiers = parseInitialString(salaryTiersHidden.value || "");
+
+                        const renderTiersUI = () => {
+                            tiersBuilderContainer.innerHTML = '';
+
+                            if (currentTiers.length === 0) {
+                                tiersBuilderContainer.innerHTML = `
+                                    <div style="text-align: center; padding: 20px; background: rgba(255,255,255,0.02); border: 1px dashed rgba(255,255,255,0.1); border-radius: 12px; color: var(--text-dim); font-size: 0.85rem;">
+                                        <%= t('dash.sal_no_tiers') %>
+                                    </div>
+                                `;
+                                compileAndSync();
+                                return;
+                            }
+
+                            currentTiers.forEach((tier, index) => {
+                                const row = document.createElement('div');
+                                row.className = 'tier-row-item';
+                                row.style.cssText = `
+                                    display: flex;
+                                    align-items: center;
+                                    gap: 12px;
+                                    background: rgba(255, 255, 255, 0.03);
+                                    border: 1px solid rgba(255, 255, 255, 0.08);
+                                    border-radius: 14px;
+                                    padding: 12px 16px;
+                                    flex-wrap: wrap;
+                                    transition: all 0.2s ease;
+                                `;
+
+                                row.innerHTML = `
+                                    <div style="background: rgba(56, 189, 248, 0.12); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.25); border-radius: 8px; padding: 4px 10px; font-size: 0.8rem; font-weight: 800; font-family: 'JetBrains Mono', monospace; min-width: 36px; text-align: center;">
+                                        #${index + 1}
+                                    </div>
+
+                                    <div style="display: flex; align-items: center; gap: 8px; flex: 1; min-width: 180px;">
+                                        <label style="font-size: 0.82rem; color: var(--text-dim); white-space: nowrap;"><%= t('dash.sal_tier_msgs') %></label>
+                                        <input type="number" class="glowing-input tier-msgs-input" value="${tier.messages}" placeholder="<%= t('dash.sal_tier_msgs_ph') %>" style="width: 100%; border-radius: 8px; padding: 8px 12px; font-size: 0.88rem; font-family: 'JetBrains Mono', monospace;">
+                                    </div>
+
+                                    <div style="color: var(--text-dim); font-weight: 800; font-size: 1.1rem;">=</div>
+
+                                    <div style="display: flex; align-items: center; gap: 8px; flex: 1; min-width: 180px;">
+                                        <label style="font-size: 0.82rem; color: var(--text-dim); white-space: nowrap;"><%= t('dash.sal_tier_amt') %></label>
+                                        <input type="number" step="any" class="glowing-input tier-amt-input" value="${tier.millions}" placeholder="<%= t('dash.sal_tier_amt_ph') %>" style="width: 100%; border-radius: 8px; padding: 8px 12px; font-size: 0.88rem; font-family: 'JetBrains Mono', monospace;">
+                                        <span style="font-size: 0.8rem; font-weight: 800; color: #22c55e; background: rgba(34, 197, 94, 0.12); padding: 6px 10px; border-radius: 8px; border: 1px solid rgba(34, 197, 94, 0.25);">m</span>
+                                    </div>
+
+                                    <button type="button" class="btn-delete-tier" data-index="${index}" style="background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.25); color: #ef4444; border-radius: 10px; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s ease;" title="<%= t('dash.ar_delete') %>">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                                    </button>
+                                `;
+
+                                tiersBuilderContainer.appendChild(row);
+                            });
+
+                            attachRowEvents();
+                            compileAndSync();
+                        };
+
+                        const syncCurrentTiersFromDOM = () => {
+                            const rows = document.querySelectorAll('.tier-row-item');
+                            if (rows.length === 0) return;
+                            const updatedList = [];
+                            rows.forEach(row => {
+                                const msgsVal = parseInt(row.querySelector('.tier-msgs-input')?.value, 10);
+                                const amtVal = parseFloat(row.querySelector('.tier-amt-input')?.value);
+
+                                if (!isNaN(msgsVal) && !isNaN(amtVal) && msgsVal > 0) {
+                                    updatedList.push({ messages: msgsVal, millions: amtVal });
+                                }
+                            });
+                            if (updatedList.length > 0) {
+                                currentTiers = updatedList;
+                            }
+                        };
+
+                        const attachRowEvents = () => {
+                            document.querySelectorAll('.tier-msgs-input, .tier-amt-input').forEach(input => {
+                                input.addEventListener('input', () => {
+                                    compileAndSync();
+                                    triggerSaveBar();
+                                });
+                            });
+
+                            document.querySelectorAll('.btn-delete-tier').forEach(btn => {
+                                btn.addEventListener('click', (e) => {
+                                    syncCurrentTiersFromDOM();
+                                    const index = parseInt(e.currentTarget.getAttribute('data-index'), 10);
+                                    currentTiers.splice(index, 1);
+                                    renderTiersUI();
+                                    triggerSaveBar();
+                                });
+                            });
+                        };
+
+                        const compileAndSync = () => {
+                            syncCurrentTiersFromDOM();
+
+                            const compiledString = currentTiers.map(t => `${t.messages}=${t.millions}m`).join(', ');
+                            salaryTiersHidden.value = compiledString;
+                            tierPreviewString.textContent = compiledString || "<%= t('dash.sal_no_valid_tiers') %>";
+
+                            parsedTiersData = currentTiers.map(t => ({
+                                messages: t.messages,
+                                amount: t.millions * 1_000_000
+                            }));
+
+                            if (statTiersCount) {
+                                statTiersCount.textContent = currentTiers.length;
+                            }
+                        };
+
+                        const triggerSaveBar = () => {
+                            if (saveBar) saveBar.classList.add('visible');
+                        };
+
+                        btnAddTier.addEventListener('click', () => {
+                            syncCurrentTiersFromDOM();
+                            const lastTier = currentTiers[currentTiers.length - 1];
+                            const nextMsgs = lastTier ? lastTier.messages + 500 : 500;
+                            const nextAmt = lastTier ? lastTier.millions + 40 : 40;
+
+                            currentTiers.push({ messages: nextMsgs, millions: nextAmt });
+                            renderTiersUI();
+                            triggerSaveBar();
+                        });
+
+                        salaryForm.addEventListener('submit', () => {
+                            compileAndSync();
+                        });
+
+                        renderTiersUI();
+
+                        const fetchSalaryData = async () => {
+                            try {
+                                const res = await fetch('/api/salaries/stats');
+                                if (!res.ok) throw new Error('Failed to fetch');
+                                const data = await res.json();
+
+                                if (data.success) {
+                                    statToday.textContent = data.todayFormatted || '0m';
+                                    statYesterday.textContent = data.yesterdayFormatted || '0m';
+                                    statAllTime.textContent = data.allTimeFormatted || '0m';
+
+                                    renderTable(data.topUsers || []);
+                                }
+                            } catch (err) {
+                                console.error('Error loading salary stats:', err);
+                            }
+                        };
+
+                        const renderTable = (users) => {
+                            if (!users || users.length === 0) {
+                                salaryTableBody.innerHTML = `
+                                    <tr>
+                                        <td colspan="4" style="text-align: center; padding: 50px 0; color: var(--text-dim);">
+                                            <%= t('dash.sal_no_data') %>
+                                        </td>
+                                    </tr>
+                                `;
+                                return;
+                            }
+
+                            salaryTableBody.innerHTML = users.map(u => `
+                                <tr>
+                                    <td style="text-align: center; font-weight: 800; font-family: 'JetBrains Mono', monospace;">
+                                        #${u.rank}
+                                    </td>
+                                    <td>
+                                        <div style="display: flex; align-items: center; gap: 12px;">
+                                            <img src="${u.avatar}" alt="${u.displayName}" style="width: 38px; height: 38px; border-radius: 50%; object-fit: cover;">
+                                            <div>
+                                                <div style="font-weight: 800; color: #fff; font-size: 0.92rem;">${u.displayName}</div>
+                                                <div style="font-size: 0.78rem; color: var(--text-dim);">@${u.username}</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td style="text-align: center; font-family: 'JetBrains Mono', monospace; font-weight: 700;">
+                                        ${u.dailyMessages.toLocaleString('en-US')}
+                                    </td>
+                                    <td style="text-align: center; font-family: 'JetBrains Mono', monospace; font-weight: 800; color: #22c55e;">
+                                        ${u.formattedSalary}
+                                    </td>
+                                </tr>
+                            `).join('');
+                        };
+
+                        const simInput = document.getElementById('simMessagesInput');
+                        const simBtn = document.getElementById('simCalcBtn');
+                        const simResult = document.getElementById('simResult');
+
+                        const calcSalaryLocal = (msgs, tiers) => {
+                            if (!tiers || tiers.length === 0 || msgs <= 0) return 0;
+                            if (msgs <= tiers[0].messages) {
+                                return msgs * (tiers[0].amount / tiers[0].messages);
+                            }
+                            if (msgs >= tiers[tiers.length - 1].messages) {
+                                const last = tiers[tiers.length - 1];
+                                if (tiers.length === 1) return msgs * (last.amount / last.messages);
+                                const prev = tiers[tiers.length - 2];
+                                const rate = (last.amount - prev.amount) / (last.messages - prev.messages);
+                                return last.amount + (msgs - last.messages) * rate;
+                            }
+                            for (let i = 0; i < tiers.length - 1; i++) {
+                                const t1 = tiers[i];
+                                const t2 = tiers[i + 1];
+                                if (msgs >= t1.messages && msgs <= t2.messages) {
+                                    const rate = (t2.amount - t1.amount) / (t2.messages - t1.messages);
+                                    return t1.amount + (msgs - t1.messages) * rate;
+                                }
+                            }
+                            return 0;
+                        };
+
+                        if (simBtn && simInput) {
+                            const doCalculate = () => {
+                                const msgs = parseInt(simInput.value, 10);
+                                if (isNaN(msgs) || msgs <= 0) {
+                                    simResult.textContent = "<%= t('dash.sal_enter_int') %>";
+                                    simResult.style.color = '#f87171';
+                                    return;
+                                }
+                                const amt = calcSalaryLocal(msgs, parsedTiersData);
+                                const m = Math.round((amt / 1_000_000) * 100) / 100;
+                                simResult.textContent = `<%= t('dash.sal_sim_res') %> ${m}m (${amt.toLocaleString('en-US')})`;
+                                simResult.style.color = '#22c55e';
+                            };
+
+                            simBtn.addEventListener('click', doCalculate);
+
+                            simInput.addEventListener('keydown', (e) => {
+                                if (e.key === 'Enter') {
+                                    e.preventDefault();
+                                    doCalculate();
+                                }
+                            });
+                        }
+
+                        fetchSalaryData();
+                    });
+                </script>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

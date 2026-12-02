@@ -1,0 +1,801 @@
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const body = document.body;
+    const container = document.querySelector('.app-container');
+    if (container) container.classList.add('loaded');
+
+    window.cleanSearchString = function(str) {
+        if (!str) return '';
+        return String(str)
+            .toLowerCase()
+            .normalize('NFKD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/[\u064B-\u065F\u0670]/g, '')
+            .replace(/[\u200B-\u200D\u200E\u200F\uFEFF\u00AD]/g, '')
+            .replace(/[أإآٱ]/g, 'ا')
+            .replace(/ة/g, 'ه')
+            .replace(/ى/g, 'ي')
+            .trim();
+    };
+
+    const mobileToggle = document.getElementById('mobileSidebarToggle');
+    const overlay = document.getElementById('sidebarOverlay');
+
+    localStorage.removeItem('blood_sidebar_collapsed');
+    body.classList.remove('sidebar-collapsed');
+
+    const mobileClose = document.getElementById('mobileSidebarClose');
+
+    if (mobileToggle && overlay) {
+        const closeMobileMenu = () => {
+            body.classList.remove('sidebar-mobile-open');
+            overlay.style.opacity = '0';
+            setTimeout(() => {
+                overlay.style.display = 'none';
+            }, 220);
+        };
+
+        const openMobileMenu = () => {
+            body.classList.add('sidebar-mobile-open');
+            overlay.style.display = 'block';
+            setTimeout(() => {
+                overlay.style.opacity = '1';
+            }, 10);
+        };
+
+        const toggleMobileMenu = () => {
+            if (body.classList.contains('sidebar-mobile-open')) {
+                closeMobileMenu();
+            } else {
+                openMobileMenu();
+            }
+        };
+
+        mobileToggle.addEventListener('click', toggleMobileMenu);
+        overlay.addEventListener('click', closeMobileMenu);
+        mobileClose?.addEventListener('click', closeMobileMenu);
+
+        document.querySelectorAll('.app-sidebar .sidebar-link').forEach(link => {
+            link.addEventListener('click', () => {
+                if (window.innerWidth <= 1024) closeMobileMenu();
+            });
+        });
+    }
+
+    const paletteBackdrop = document.getElementById('commandPaletteBackdrop');
+    const paletteModal = document.getElementById('commandPaletteModal');
+    const paletteInput = document.getElementById('commandPaletteInput');
+    const paletteResults = document.getElementById('commandPaletteResults');
+    const paletteTrigger = document.getElementById('globalCommandTrigger');
+
+    let activePaletteIndex = -1;
+
+    function openCommandPalette() {
+        if (!paletteBackdrop) return;
+        paletteBackdrop.style.display = 'flex';
+        paletteBackdrop.setAttribute('aria-hidden', 'false');
+        if (paletteInput) {
+            paletteInput.value = '';
+            paletteInput.focus();
+        }
+        filterPaletteItems('');
+        
+        if (typeof gsap !== 'undefined') {
+            gsap.fromTo(paletteModal, 
+                { opacity: 0, scale: 0.96, y: -20 },
+                { opacity: 1, scale: 1, y: 0, duration: 0.25, ease: 'power2.out' }
+            );
+        }
+    }
+
+    function closeCommandPalette() {
+        if (!paletteBackdrop || paletteBackdrop.style.display === 'none') return;
+        if (typeof gsap !== 'undefined') {
+            gsap.to(paletteModal, {
+                opacity: 0,
+                scale: 0.96,
+                y: -15,
+                duration: 0.18,
+                ease: 'power2.in',
+                onComplete: () => {
+                    paletteBackdrop.style.display = 'none';
+                    paletteBackdrop.setAttribute('aria-hidden', 'true');
+                }
+            });
+        } else {
+            paletteBackdrop.style.display = 'none';
+            paletteBackdrop.setAttribute('aria-hidden', 'true');
+        }
+    }
+
+    paletteTrigger?.addEventListener('click', openCommandPalette);
+
+    window.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            if (paletteBackdrop?.style.display === 'flex') {
+                closeCommandPalette();
+            } else {
+                openCommandPalette();
+            }
+        } else if (e.key === 'Escape') {
+            closeCommandPalette();
+            closeNotificationCenter();
+            if (body.classList.contains('sidebar-mobile-open')) {
+                body.classList.remove('sidebar-mobile-open');
+                if (overlay) {
+                    overlay.style.opacity = '0';
+                    setTimeout(() => { overlay.style.display = 'none'; }, 220);
+                }
+            }
+        }
+    });
+
+    paletteBackdrop?.addEventListener('click', (e) => {
+        if (e.target === paletteBackdrop) closeCommandPalette();
+    });
+
+    function filterPaletteItems(query) {
+        const cleanQuery = query.toLowerCase().trim();
+        const items = paletteResults?.querySelectorAll('.palette-item') || [];
+        let visibleCount = 0;
+
+        items.forEach(item => {
+            const keywords = (item.getAttribute('data-keywords') || '').toLowerCase();
+            const text = item.textContent.toLowerCase();
+            const matches = !cleanQuery || keywords.includes(cleanQuery) || text.includes(cleanQuery);
+            item.style.display = matches ? 'flex' : 'none';
+            item.classList.remove('active');
+            if (matches) visibleCount++;
+        });
+
+        const groups = paletteResults?.querySelectorAll('.palette-group') || [];
+        groups.forEach(group => {
+            const hasVisible = Array.from(group.querySelectorAll('.palette-item')).some(i => i.style.display !== 'none');
+            group.style.display = hasVisible ? 'block' : 'none';
+        });
+
+        activePaletteIndex = -1;
+        highlightFirstVisible();
+    }
+
+    function highlightFirstVisible() {
+        const visibleItems = Array.from(paletteResults?.querySelectorAll('.palette-item') || []).filter(i => i.style.display !== 'none');
+        if (visibleItems.length > 0) {
+            activePaletteIndex = 0;
+            visibleItems[0].classList.add('active');
+        }
+    }
+
+    paletteInput?.addEventListener('input', (e) => {
+        filterPaletteItems(e.target.value);
+    });
+
+    paletteInput?.addEventListener('keydown', (e) => {
+        const visibleItems = Array.from(paletteResults?.querySelectorAll('.palette-item') || []).filter(i => i.style.display !== 'none');
+        if (visibleItems.length === 0) return;
+
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            if (activePaletteIndex >= 0 && visibleItems[activePaletteIndex]) {
+                visibleItems[activePaletteIndex].classList.remove('active');
+            }
+            activePaletteIndex = (activePaletteIndex + 1) % visibleItems.length;
+            visibleItems[activePaletteIndex].classList.add('active');
+            visibleItems[activePaletteIndex].scrollIntoView({ block: 'nearest' });
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            if (activePaletteIndex >= 0 && visibleItems[activePaletteIndex]) {
+                visibleItems[activePaletteIndex].classList.remove('active');
+            }
+            activePaletteIndex = (activePaletteIndex - 1 + visibleItems.length) % visibleItems.length;
+            visibleItems[activePaletteIndex].classList.add('active');
+            visibleItems[activePaletteIndex].scrollIntoView({ block: 'nearest' });
+        } else if (e.key === 'Enter') {
+            e.preventDefault();
+            if (activePaletteIndex >= 0 && visibleItems[activePaletteIndex]) {
+                visibleItems[activePaletteIndex].click();
+            }
+        }
+    });
+
+    const notifTrigger = document.getElementById('notificationTriggerBtn');
+    const notifDrawer = document.getElementById('notificationDrawer');
+    const notifBackdrop = document.getElementById('notificationBackdrop');
+    const notifClose = document.getElementById('closeNotificationBtn');
+    const markAllReadBtn = document.getElementById('markAllReadBtn');
+    const unreadBadge = document.getElementById('unreadNotificationBadge');
+    const notifHeaderCount = document.getElementById('notificationHeaderCount');
+
+    function openNotificationCenter() {
+        if (!notifDrawer || !notifBackdrop) return;
+        notifBackdrop.style.display = 'block';
+        notifDrawer.classList.add('open');
+        setTimeout(() => { notifBackdrop.style.opacity = '1'; }, 10);
+    }
+
+    function closeNotificationCenter() {
+        if (!notifDrawer || !notifBackdrop) return;
+        notifDrawer.classList.remove('open');
+        notifBackdrop.style.opacity = '0';
+        setTimeout(() => { notifBackdrop.style.display = 'none'; }, 250);
+    }
+
+    notifTrigger?.addEventListener('click', openNotificationCenter);
+    notifClose?.addEventListener('click', closeNotificationCenter);
+    notifBackdrop?.addEventListener('click', closeNotificationCenter);
+
+    const notifFilterPills = document.querySelectorAll('.notif-filter-pill');
+    notifFilterPills.forEach(pill => {
+        pill.addEventListener('click', () => {
+            notifFilterPills.forEach(p => p.classList.remove('active'));
+            pill.classList.add('active');
+            const filter = pill.getAttribute('data-filter');
+            const items = document.querySelectorAll('.notification-item');
+            items.forEach(item => {
+                if (filter === 'all' || item.getAttribute('data-category') === filter) {
+                    item.style.display = 'flex';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        });
+    });
+
+    markAllReadBtn?.addEventListener('click', () => {
+        const unreadItems = document.querySelectorAll('.notification-item.unread');
+        unreadItems.forEach(item => item.classList.remove('unread'));
+        if (unreadBadge) unreadBadge.style.display = 'none';
+        if (notifHeaderCount) notifHeaderCount.textContent = '0';
+    });
+
+    window.checkNotifications = function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const hasSuccessParam = urlParams.has('success');
+        const hasSuccessData = document.body.dataset.success === 'true';
+        if (hasSuccessParam || hasSuccessData) {
+            const title = document.body.dataset.successTitle || '<%= t("dash.js_success_title") %>';
+            const message = document.body.dataset.successMessage || '<%= t("dash.js_success_msg") %>';
+            Swal.fire({
+                icon: 'success',
+                title: title,
+                text: message,
+                confirmButtonText: '<%= t("dash.js_confirm_ok") %>',
+                background: '#121316',
+                color: '#ffffff',
+                confirmButtonColor: '#ffffff',
+                customClass: {
+                    confirmButton: 'btn-save-vibrant'
+                }
+            }).then(() => {
+                const url = new URL(window.location);
+                if (url.searchParams.has('success')) {
+                    url.searchParams.delete('success');
+                    window.history.replaceState({}, document.title, url.pathname + url.search);
+                }
+                delete document.body.dataset.success;
+            });
+        }
+    };
+    window.checkNotifications();
+
+    window.confirmDelete = function (e, title, text) {
+        e.preventDefault();
+        const form = e.target.closest('form');
+        Swal.fire({
+            title: title || '<%= t("dash.js_are_you_sure") %>',
+            text: text || '<%= t("dash.js_irreversible") %>',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: '<%= t("dash.js_confirm_delete") %>',
+            cancelButtonText: '<%= t("dash.js_cancel") %>',
+            background: '#111215',
+            color: '#ffffff',
+            confirmButtonColor: '#ffffff',
+            cancelButtonColor: 'rgba(255, 255, 255, 0.08)',
+            reverseButtons: true
+        }).then((result) => {
+            if (result.isConfirmed) {
+                if (form) form.submit();
+            }
+        });
+    };
+
+    function markFormDirty() {
+        const saveBar = document.getElementById('saveBar');
+        if (saveBar) {
+            saveBar.classList.add('visible', 'active', 'show');
+        }
+    }
+
+    document.addEventListener('click', (e) => {
+        const select = e.target.closest('.roles-multiselect');
+        const removeBtn = e.target.closest('.remove-tag-btn');
+        const searchInput = e.target.closest('.search-input-field');
+        const option = e.target.closest('.role-option');
+
+        if (removeBtn) {
+            e.stopPropagation();
+            const tag = removeBtn.closest('.role-tag');
+            if (!tag) return;
+            const multiselect = tag.closest('.roles-multiselect');
+            const roleId = tag.getAttribute('data-id');
+            const hiddenInput = multiselect ? multiselect.querySelector('input[type="hidden"]') : null;
+            const isSingle = multiselect ? multiselect.classList.contains('single-select') : false;
+
+            tag.remove();
+
+            if (multiselect && hiddenInput) {
+                if (isSingle) {
+                    hiddenInput.value = '';
+                } else {
+                    const currentValues = (hiddenInput.value || '').split(',').map(v => v.trim()).filter(Boolean);
+                    const newValues = currentValues.filter(v => v !== roleId);
+                    hiddenInput.value = newValues.join(',');
+                }
+
+                const opt = multiselect.querySelector(`.role-option[data-id="${roleId}"]`);
+                if (opt) opt.classList.remove('selected');
+
+                const remainingTags = multiselect.querySelectorAll('.role-tag');
+                const placeholder = multiselect.querySelector('.placeholder');
+                if (placeholder && remainingTags.length === 0) {
+                    placeholder.classList.remove('hidden');
+                }
+                markFormDirty();
+            }
+            return;
+        }
+
+        if (option) {
+            e.stopPropagation();
+            if (option.classList.contains('separator')) return;
+
+            const multiselect = option.closest('.roles-multiselect');
+            if (!multiselect) return;
+
+            const roleId = option.getAttribute('data-id') || '';
+            const roleName = option.getAttribute('data-name') || option.textContent.trim();
+            const roleKey = option.getAttribute('data-key') || '';
+            const isSingle = multiselect.classList.contains('single-select');
+            const hiddenInput = multiselect.querySelector('input[type="hidden"]');
+            const tagsContainer = multiselect.querySelector('.selected-tags');
+            const placeholder = multiselect.querySelector('.placeholder');
+            const dot = option.querySelector('.role-color-dot');
+            const roleColor = dot ? (dot.style.getPropertyValue('--role-color') || '#99aab5') : '#99aab5';
+
+            if (isSingle) {
+                multiselect.querySelectorAll('.role-option').forEach(o => o.classList.remove('selected'));
+                option.classList.add('selected');
+                if (hiddenInput) hiddenInput.value = roleId;
+
+                if (tagsContainer) {
+                    tagsContainer.querySelectorAll('.role-tag').forEach(t => t.remove());
+                    if (roleId && roleId !== 'None' && roleId !== '') {
+                        const newTag = document.createElement('div');
+                        newTag.className = 'role-tag';
+                        newTag.setAttribute('data-id', roleId);
+                        if (roleKey) newTag.setAttribute('data-key', roleKey);
+                        newTag.innerHTML = `
+                            <span class="role-color-dot" style="--role-color: ${roleColor};"></span>
+                            ${roleName}
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="svg-icon remove-tag-btn"><path opacity="0.4" d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z" fill="currentColor"/><path d="M13.0594 12.0001L15.3594 9.70011C15.6494 9.41011 15.6494 8.93011 15.3594 8.64011C15.0694 8.35011 14.5894 8.35011 14.2994 8.64011L11.9994 10.9401L9.69937 8.64011C9.40937 8.35011 8.92937 8.35011 8.63938 8.64011C8.34938 8.93011 8.34938 9.41011 8.63938 9.70011L10.9394 12.0001L8.63938 14.3001C8.34938 14.5901 8.34938 15.0701 8.63938 15.3601C8.78938 15.5101 8.97937 15.5801 9.16937 15.5801C9.35937 15.5801 9.54937 15.5101 9.69937 15.3601L11.9994 13.0601L14.2994 15.3601C14.4494 15.5101 14.6394 15.5801 14.8294 15.5801C15.0194 15.5801 15.2094 15.5101 15.3594 15.3601C15.6494 15.0701 15.6494 14.5901 15.3594 14.3001L13.0594 12.0001Z" fill="currentColor"/></svg>
+                        `;
+                        tagsContainer.appendChild(newTag);
+                        if (placeholder) placeholder.classList.add('hidden');
+                    } else {
+                        if (placeholder) placeholder.classList.remove('hidden');
+                    }
+                }
+
+                multiselect.classList.remove('open');
+                markFormDirty();
+            } else {
+                const isSelected = option.classList.contains('selected');
+                let currentValues = (hiddenInput && hiddenInput.value) ? hiddenInput.value.split(',').map(v => v.trim()).filter(Boolean) : [];
+
+                if (isSelected) {
+                    option.classList.remove('selected');
+                    currentValues = currentValues.filter(v => v !== roleId);
+                    const tagToRemove = tagsContainer ? tagsContainer.querySelector(`.role-tag[data-id="${roleId}"]`) : null;
+                    if (tagToRemove) tagToRemove.remove();
+                } else {
+                    option.classList.add('selected');
+                    if (!currentValues.includes(roleId)) currentValues.push(roleId);
+                    if (tagsContainer) {
+                        const newTag = document.createElement('div');
+                        newTag.className = 'role-tag';
+                        newTag.setAttribute('data-id', roleId);
+                        if (roleKey) newTag.setAttribute('data-key', roleKey);
+                        newTag.innerHTML = `
+                            <span class="role-color-dot" style="--role-color: ${roleColor};"></span>
+                            ${roleName}
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="svg-icon remove-tag-btn"><path opacity="0.4" d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z" fill="currentColor"/><path d="M13.0594 12.0001L15.3594 9.70011C15.6494 9.41011 15.6494 8.93011 15.3594 8.64011C15.0694 8.35011 14.5894 8.35011 14.2994 8.64011L11.9994 10.9401L9.69937 8.64011C9.40937 8.35011 8.92937 8.35011 8.63938 8.64011C8.34938 8.93011 8.34938 9.41011 8.63938 9.70011L10.9394 12.0001L8.63938 14.3001C8.34938 14.5901 8.34938 15.0701 8.63938 15.3601C8.78938 15.5101 8.97937 15.5801 9.16937 15.5801C9.35937 15.5801 9.54937 15.5101 9.69937 15.3601L11.9994 13.0601L14.2994 15.3601C14.4494 15.5101 14.6394 15.5801 14.8294 15.5801C15.0194 15.5801 15.2094 15.5101 15.3594 15.3601C15.6494 15.0701 15.6494 14.5901 15.3594 14.3001L13.0594 12.0001Z" fill="currentColor"/></svg>
+                        `;
+                        tagsContainer.appendChild(newTag);
+                    }
+                }
+
+                if (hiddenInput) hiddenInput.value = currentValues.join(',');
+                if (placeholder) {
+                    if (currentValues.length > 0) {
+                        placeholder.classList.add('hidden');
+                    } else {
+                        placeholder.classList.remove('hidden');
+                    }
+                }
+                markFormDirty();
+            }
+            return;
+        }
+
+        if (searchInput) return;
+
+        if (select) {
+            const clickedInsideDropdown = e.target.closest('.dropdown-menu');
+            if (clickedInsideDropdown) return;
+
+            const wasOpen = select.classList.contains('open');
+            document.querySelectorAll('.roles-multiselect.open').forEach(s => s.classList.remove('open'));
+            if (!wasOpen) {
+                select.classList.add('open');
+                const input = select.querySelector('.search-input-field');
+                if (input) {
+                    input.value = '';
+                    select.querySelectorAll('.role-option').forEach(o => {
+                        o.style.removeProperty('display');
+                        o.classList.remove('search-hidden');
+                    });
+                    const emptyState = select.querySelector('.dropdown-no-results');
+                    if (emptyState) emptyState.style.setProperty('display', 'none', 'important');
+                    setTimeout(() => input.focus(), 60);
+                }
+            }
+        } else {
+            document.querySelectorAll('.roles-multiselect.open').forEach(s => s.classList.remove('open'));
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            document.querySelectorAll('.roles-multiselect.open').forEach(s => s.classList.remove('open'));
+        }
+    });
+
+    document.addEventListener('input', (e) => {
+        if (e.target.classList.contains('search-input-field')) {
+            const rawQuery = (e.target.value || '').toLowerCase().trim();
+            const cleanQuery = window.cleanSearchString(e.target.value);
+            const dropdown = e.target.closest('.dropdown-menu');
+            if (!dropdown) return;
+            const options = dropdown.querySelectorAll('.role-option:not(.separator)');
+            let visibleCount = 0;
+            options.forEach(opt => {
+                const name = opt.getAttribute('data-name') || opt.textContent || '';
+                const rawName = name.toLowerCase();
+                const cleanName = window.cleanSearchString(name);
+                const matches = !rawQuery || 
+                                rawName.includes(rawQuery) || 
+                                cleanName.includes(cleanQuery) ||
+                                cleanName.replace(/\s+/g, '').includes(cleanQuery.replace(/\s+/g, ''));
+                if (matches) {
+                    opt.style.setProperty('display', 'flex', 'important');
+                    opt.classList.remove('search-hidden');
+                    visibleCount++;
+                } else {
+                    opt.style.setProperty('display', 'none', 'important');
+                    opt.classList.add('search-hidden');
+                }
+            });
+
+            const separators = dropdown.querySelectorAll('.role-option.separator');
+            separators.forEach(sep => {
+                if (rawQuery) {
+                    sep.style.setProperty('display', 'none', 'important');
+                    sep.classList.add('search-hidden');
+                } else {
+                    sep.style.removeProperty('display');
+                    sep.classList.remove('search-hidden');
+                }
+            });
+
+            let emptyState = dropdown.querySelector('.dropdown-no-results');
+            if (visibleCount === 0) {
+                if (!emptyState) {
+                    emptyState = document.createElement('div');
+                    emptyState.className = 'dropdown-no-results';
+                    emptyState.innerHTML = `
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="opacity: 0.45;">
+                            <circle cx="11" cy="11" r="8"></circle>
+                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                        </svg>
+                        <span><%= t("dash.js_no_results") %></span>
+                    `;
+                    const list = dropdown.querySelector('.options-list');
+                    if (list) list.appendChild(emptyState);
+                }
+                emptyState.style.setProperty('display', 'flex', 'important');
+            } else if (emptyState) {
+                emptyState.style.setProperty('display', 'none', 'important');
+            }
+        }
+    });
+
+    const handleFormChange = (e) => {
+        if (e.target.matches('input, select, textarea') && 
+            !e.target.classList.contains('search-input-field') && 
+            !e.target.classList.contains('custom-select-search') &&
+            !e.target.matches('[data-no-dirty]') &&
+            !e.target.closest('[data-no-dirty]') &&
+            e.target.id !== 'simMessagesInput') {
+            markFormDirty();
+        }
+    };
+    document.addEventListener('input', handleFormChange);
+    document.addEventListener('change', handleFormChange);
+
+    document.querySelectorAll('.discard-btn, .btn-undo').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            window.location.reload();
+        });
+    });
+
+    window.showTab = function (tabId, btn) {
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        const targetPanel = document.getElementById(tabId);
+        if (targetPanel) targetPanel.classList.add('active');
+        if (btn) btn.classList.add('active');
+    };
+
+    window.initCustomSelects = function () {
+        document.querySelectorAll('select.channel-select, select.glowing-input, select.select-sample, select.config-select, select.form-control, select.custom-select, select').forEach(select => {
+            if (select.dataset.customized === 'true') return;
+            if (select.closest('.swal2-container') || select.closest('.swal2-popup') || select.classList.contains('swal2-select')) return;
+            select.dataset.customized = 'true';
+            select.style.display = 'none';
+
+            const isCompact = select.classList.contains('channel-select') || select.classList.contains('config-select');
+            const wrapper = document.createElement('div');
+            wrapper.className = `custom-select-wrapper ${isCompact ? 'compact' : 'full-width'}`;
+
+            const trigger = document.createElement('button');
+            trigger.type = 'button';
+            trigger.className = 'custom-select-trigger';
+
+            const labelSpan = document.createElement('span');
+            labelSpan.className = 'custom-select-label';
+            const currentOpt = select.options[select.selectedIndex];
+            labelSpan.textContent = currentOpt ? currentOpt.textContent : (select.getAttribute('placeholder') || '<%= t("dash.js_select_placeholder") %>');
+
+            const arrowSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            arrowSvg.setAttribute('class', 'custom-select-arrow');
+            arrowSvg.setAttribute('width', '13');
+            arrowSvg.setAttribute('height', '13');
+            arrowSvg.setAttribute('viewBox', '0 0 24 24');
+            arrowSvg.setAttribute('fill', 'none');
+            arrowSvg.setAttribute('stroke', 'rgba(255,255,255,0.45)');
+            arrowSvg.setAttribute('stroke-width', '2.2');
+            arrowSvg.setAttribute('stroke-linecap', 'round');
+            arrowSvg.setAttribute('stroke-linejoin', 'round');
+            arrowSvg.innerHTML = '<polyline points="6 9 12 15 18 9"></polyline>';
+
+            trigger.appendChild(labelSpan);
+            trigger.appendChild(arrowSvg);
+
+            const dropdown = document.createElement('div');
+            dropdown.className = 'custom-select-dropdown';
+
+            let optionsBuilt = false;
+            let searchInput = null;
+            let optionsList = null;
+
+            function ensureOptionsBuilt() {
+                if (optionsBuilt) return;
+                optionsBuilt = true;
+
+                let optItems = [];
+                if (select.classList.contains('logs-channel-select') && Array.isArray(window.GUILD_CHANNELS)) {
+                    const selVal = select.getAttribute('data-selected') || select.value;
+                    optItems = [
+                        { value: '', text: '<%= t("dash.js_select_channel") %>', selected: !selVal },
+                        ...window.GUILD_CHANNELS.map(ch => ({
+                            value: ch.id,
+                            text: `# ${ch.name}`,
+                            selected: ch.id === selVal
+                        }))
+                    ];
+                } else {
+                    optItems = Array.from(select.options).map(opt => ({
+                        value: opt.value,
+                        text: opt.textContent,
+                        selected: opt.selected
+                    }));
+                }
+
+                const isNoSearch = select.getAttribute('data-no-search') === 'true' || select.dataset.noSearch === 'true' || select.classList.contains('no-search');
+                const isChannelSelect = select.classList.contains('channel-select') || select.classList.contains('logs-channel-select') || (select.name && select.name.toLowerCase().includes('channel')) || (select.id && select.id.toLowerCase().includes('channel'));
+
+                if (!isNoSearch && (optItems.length > 8 || isChannelSelect)) {
+                    const searchWrap = document.createElement('div');
+                    searchWrap.className = 'custom-select-search-wrap';
+                    searchInput = document.createElement('input');
+                    searchInput.type = 'text';
+                    searchInput.className = 'custom-select-search';
+                    searchInput.placeholder = isChannelSelect ? '<%= t("dash.js_search_channel") %>' : '<%= t("dash.js_search") %>';
+                    searchInput.onclick = (e) => e.stopPropagation();
+                    searchWrap.appendChild(searchInput);
+                    dropdown.appendChild(searchWrap);
+                }
+
+                optionsList = document.createElement('div');
+                optionsList.className = 'custom-select-options';
+
+                optItems.forEach(opt => {
+                    const optEl = document.createElement('div');
+                    optEl.className = `custom-select-option ${opt.selected ? 'selected' : ''}`;
+                    optEl.dataset.value = opt.value;
+                    optEl.textContent = opt.text;
+
+                    optEl.addEventListener('click', (e) => {
+                        e.stopPropagation();
+
+                        select.innerHTML = `<option value="${opt.value}" selected>${opt.text}</option>`;
+                        select.value = opt.value;
+                        select.setAttribute('data-selected', opt.value);
+                        labelSpan.textContent = opt.text;
+
+                        optionsList.querySelectorAll('.custom-select-option').forEach(o => o.classList.remove('selected'));
+                        optEl.classList.add('selected');
+
+                        wrapper.classList.remove('open');
+                        resetParentCardZIndexes();
+                        select.dispatchEvent(new Event('change', { bubbles: true }));
+                        select.dispatchEvent(new Event('input', { bubbles: true }));
+                        markFormDirty();
+                    });
+
+                    optionsList.appendChild(optEl);
+                });
+
+                dropdown.appendChild(optionsList);
+
+                if (searchInput) {
+                    searchInput.addEventListener('input', (e) => {
+                        const rawQ = (e.target.value || '').toLowerCase().trim();
+                        const cleanQ = window.cleanSearchString(e.target.value);
+                        let matchesCount = 0;
+                        optionsList.querySelectorAll('.custom-select-option').forEach(opt => {
+                            const rawText = (opt.textContent || '').toLowerCase();
+                            const cleanText = window.cleanSearchString(opt.textContent || '');
+                            const matches = !rawQ || 
+                                            rawText.includes(rawQ) || 
+                                            cleanText.includes(cleanQ) ||
+                                            cleanText.replace(/\s+/g, '').includes(cleanQ.replace(/\s+/g, ''));
+                            if (matches) {
+                                opt.style.setProperty('display', 'flex', 'important');
+                                opt.classList.remove('search-hidden');
+                                matchesCount++;
+                            } else {
+                                opt.style.setProperty('display', 'none', 'important');
+                                opt.classList.add('search-hidden');
+                            }
+                        });
+
+                        let emptyNotice = dropdown.querySelector('.dropdown-no-results');
+                        if (matchesCount === 0) {
+                            if (!emptyNotice) {
+                                emptyNotice = document.createElement('div');
+                                emptyNotice.className = 'dropdown-no-results';
+                                emptyNotice.innerHTML = '<span><%= t("dash.js_no_results") %></span>';
+                                optionsList.appendChild(emptyNotice);
+                            }
+                            emptyNotice.style.setProperty('display', 'flex', 'important');
+                        } else if (emptyNotice) {
+                            emptyNotice.style.setProperty('display', 'none', 'important');
+                        }
+                    });
+                }
+            }
+
+            function resetParentCardZIndexes() {
+                document.querySelectorAll('.azkar-module-card, .panel-section-card, .tv-panel-card, .glass-panel, .log-card, .card').forEach(c => {
+                    c.style.zIndex = '';
+                });
+            }
+
+            trigger.addEventListener('click', (e) => {
+                e.stopPropagation();
+                ensureOptionsBuilt();
+
+                const isOpen = wrapper.classList.contains('open');
+                document.querySelectorAll('.custom-select-wrapper.open').forEach(w => w.classList.remove('open'));
+                document.querySelectorAll('.roles-multiselect.open').forEach(s => s.classList.remove('open'));
+                resetParentCardZIndexes();
+
+                if (!isOpen) {
+                    const rect = wrapper.getBoundingClientRect();
+                    const dropdownHeight = 280;
+                    const topbarHeight = 70;
+                    const hasSpaceBelow = (rect.bottom + dropdownHeight) <= window.innerHeight;
+                    const hasSpaceAbove = (rect.top - dropdownHeight) >= topbarHeight;
+
+                    if (!hasSpaceBelow && hasSpaceAbove) {
+                        wrapper.classList.add('open-upwards');
+                    } else {
+                        wrapper.classList.remove('open-upwards');
+                    }
+
+                    wrapper.classList.add('open');
+                    const parentCard = wrapper.closest('.azkar-module-card, .panel-section-card, .tv-panel-card, .glass-panel, .log-card, .card');
+                    if (parentCard) {
+                        parentCard.style.zIndex = '99999';
+                        parentCard.style.position = 'relative';
+                    }
+
+                    if (searchInput) {
+                        searchInput.value = '';
+                        optionsList.querySelectorAll('.custom-select-option').forEach(o => {
+                            o.style.removeProperty('display');
+                            o.classList.remove('search-hidden');
+                        });
+                        const emptyNotice = dropdown.querySelector('.dropdown-no-results');
+                        if (emptyNotice) emptyNotice.style.setProperty('display', 'none', 'important');
+                        setTimeout(() => searchInput.focus(), 60);
+                    }
+                }
+            });
+
+            select.parentNode.insertBefore(wrapper, select.nextSibling);
+            wrapper.appendChild(trigger);
+            wrapper.appendChild(dropdown);
+        });
+    };
+
+    window.initCustomSelects();
+
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.custom-select-wrapper')) {
+            document.querySelectorAll('.custom-select-wrapper.open').forEach(w => w.classList.remove('open'));
+            document.querySelectorAll('.azkar-module-card, .panel-section-card, .tv-panel-card, .glass-panel, .log-card, .card').forEach(c => c.style.zIndex = '');
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            document.querySelectorAll('.custom-select-wrapper.open').forEach(w => w.classList.remove('open'));
+            document.querySelectorAll('.azkar-module-card, .panel-section-card, .tv-panel-card, .glass-panel, .log-card, .card').forEach(c => c.style.zIndex = '');
+        }
+    });
+
+    let progressBar = document.getElementById('top-progress-bar');
+    if (!progressBar) {
+        progressBar = document.createElement('div');
+        progressBar.id = 'top-progress-bar';
+        document.body.appendChild(progressBar);
+    }
+
+    document.addEventListener('click', (e) => {
+        const anchor = e.target.closest('a');
+        if (anchor && anchor.href && !anchor.target && !anchor.getAttribute('href').startsWith('#') && !anchor.getAttribute('href').startsWith('javascript:')) {
+            try {
+                const url = new URL(anchor.href, window.location.origin);
+                if (url.origin === window.location.origin && (url.pathname !== window.location.pathname || url.search !== window.location.search)) {
+                    progressBar.style.opacity = '1';
+                    progressBar.style.width = '45%';
+                    setTimeout(() => { if (progressBar) progressBar.style.width = '75%'; }, 150);
+                }
+            } catch (err) {}
+        }
+    });
+
+    window.addEventListener('beforeunload', () => {
+        if (progressBar) {
+            progressBar.style.opacity = '1';
+            progressBar.style.width = '95%';
+        }
+    });
+});
+</script>

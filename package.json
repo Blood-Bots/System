@@ -1,0 +1,36 @@
+{
+  "name": "blood_system",
+  "version": "1.0.0",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "@discordjs/voice": "^0.18.0",
+    "axios": "^1.20.0",
+    "canvas": "^3.2.0",
+    "canvas-constructor": "^7.0.2",
+    "connect-mongo": "^6.0.0",
+    "debug": "^4.4.3",
+    "discord-probot-tax": "^1.0.4",
+    "discord.js": "^14.16.3",
+    "dotenv": "^16.4.5",
+    "ejs": "^5.0.1",
+    "express": "^5.2.1",
+    "express-session": "^1.19.0",
+    "markdown-it": "^14.3.0",
+    "mongoose": "^9.1.1",
+    "ms": "^2.1.3",
+    "multer": "^2.1.1",
+    "nanoid": "^3.3.6",
+    "node-cron": "^4.2.1",
+    "node-fetch": "^2.7.0",
+    "passport": "^0.7.0",
+    "passport-discord": "^0.1.4",
+    "puppeteer": "^24.43.1",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.8.0",
+    "uuid": "^13.0.0",
+    "ws": "^8.18.0"
+  }
+}

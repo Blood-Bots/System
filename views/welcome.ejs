@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="<%= typeof lang !== 'undefined' ? lang : 'ar' %>" dir="<%= typeof dir !== 'undefined' ? dir : 'rtl' %>">
+<%- include('partials/head', { title: t('dash.wel_head') }) %>
+<%- include('partials/iconsax-helper') %>
+<%
+function getWelcomeSvg(iconName, customStyle = '') {
+    return getIconsaxHelper(iconName, customStyle, 'svg-icon');
+}
+%>
+
+    <body>
+        <div class="app-container">
+            <%- include('partials/sidebar', { active: 'welcome' }) %>
+                <div class="main-wrapper">
+                    <%- include('partials/topbar', { title: t('dash.wel_title') }) %>
+
+                    <div class="content-area">
+                        <% const sc = channels.find(c => c.id === welcome.channelId); %>
+                            <div class="page-title fade-in text-right" style="margin-bottom: 28px;">
+                                <p class="page-eyebrow">Welcome Experience</p>
+                                <h1 style="font-family: var(--font-jakarta), 'Cairo', sans-serif;"><%= t('dash.wel_title') %></h1>
+                                <p class="page-subtitle"><%= t('dash.wel_subtitle') %></p>
+                            </div>
+                            <form id="welcomeForm" action="/dashboard/welcome" method="POST"
+                                enctype="multipart/form-data">
+                                <div class="editor-container fade-in">
+                                    <div class="main-editor">
+                                        <div class="canvas-wrapper">
+                                            <canvas id="welcomeCanvas" data-x="<%= welcome.avatarX %>"
+                                                data-y="<%= welcome.avatarY %>" data-size="<%= welcome.avatarSize %>"
+                                                data-bg="<%= welcome.backgroundImage || '/assets/welcome.png' %>">
+                                            </canvas>
+                                            <div class="canvas-hint">
+                                                <%- getWelcomeSvg('arrows-alt') %> <%= t('dash.wel_canvas_hint') %>
+                                            </div>
+                                        </div>
+                                        <div class="tool-card glass-panel" style="border-radius: 18px; padding: 22px;">
+                                            <div class="tool-title">
+                                                <%- getWelcomeSvg('comment-dots') %>
+                                                <span><%= t('dash.wel_msg_title') %></span>
+                                            </div>
+                                            <div class="input-group" style="margin-top: 14px;">
+                                                <textarea class="glowing-input" style="border-radius: 12px; width: 100%; min-height: 100px; padding: 14px; font-family: inherit; font-size: 0.9rem; background: rgba(0,0,0,0.25); border: 1px solid var(--border); color: #ffffff;"
+                                                    name="message" id="messageInput" rows="4"
+                                                    placeholder="<%= t('dash.wel_msg_ph') %>"><%= welcome.message %></textarea>
+                                            </div>
+                                            <div class="placeholder-tags-list" style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px;">
+                                                <button type="button" class="placeholder-tag" onclick="addTag('%user%')"
+                                                    style="background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border); padding: 5px 12px; border-radius: 8px; color: #ffffff; cursor: pointer; font-size: 0.8rem; font-weight: 700; transition: all 0.2s;">%user%</button>
+                                                <button type="button" class="placeholder-tag" onclick="addTag('%server%')"
+                                                    style="background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border); padding: 5px 12px; border-radius: 8px; color: #ffffff; cursor: pointer; font-size: 0.8rem; font-weight: 700; transition: all 0.2s;">%server%</button>
+                                                <button type="button" class="placeholder-tag" onclick="addTag('%count%')"
+                                                    style="background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border); padding: 5px 12px; border-radius: 8px; color: #ffffff; cursor: pointer; font-size: 0.8rem; font-weight: 700; transition: all 0.2s;">%count%</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="controls-panel">
+                                        <div class="tool-card glass-panel" style="border-radius: 18px; padding: 22px;">
+                                            <div class="tool-title">
+                                                <%- getWelcomeSvg('cog') %>
+                                                <span><%= t('dash.wel_basic_title') %></span>
+                                            </div>
+                                            <div class="input-group" style="margin-top: 14px; margin-bottom: 20px;">
+                                                <label class="input-label" style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-size: 0.85rem; font-weight: 700; color: var(--text-dim); margin-bottom: 8px; display: block;"><%= t('dash.wel_ch_lbl') %></label>
+                                                <div class="roles-multiselect single-select channels-select glowing-input" style="border-radius: 12px;">
+                                                    <div class="selected-tags" id="tags-channelId">
+                                                        <% if (sc) { %>
+                                                            <div class="role-tag" data-id="<%= sc.id %>" data-key="channelId">
+                                                                <%- getIconsaxHelper('close-circle', 'width: 14px; height: 14px; margin-right: 8px;', 'svg-icon remove-tag-btn') %>
+                                                                <%- getWelcomeSvg('hashtag', 'role-tag-icon') %>
+                                                                <%= sc.name %>
+                                                            </div>
+                                                        <% } %>
+                                                        <span class="placeholder <%= sc ? 'hidden' : '' %>" style="opacity: 0.5; font-size: 0.85rem;"><%= t('dash.wel_ch_ph') %></span>
+                                                    </div>
+                                                    <input type="hidden" name="channelId" id="input-channelId" value="<%= welcome.channelId %>">
+                                                    <div class="dropdown-menu glass-panel" style="border-radius: 12px;">
+                                                        <input type="text" class="search-input-field" placeholder="<%= t('dash.wel_ch_search') %>" onclick="event.stopPropagation()">
+                                                        <div class="options-list">
+                                                            <% channels.forEach(c => { %>
+                                                                <div class="role-option <%= welcome.channelId === c.id ? 'selected' : '' %>" data-id="<%= c.id %>" data-name="<%= c.name %>" data-key="channelId">
+                                                                    <%- getWelcomeSvg('hashtag', 'margin-left: 8px; opacity: 0.5;') %>
+                                                                    <%= c.name %>
+                                                                </div>
+                                                            <% }) %>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div style="display: flex; align-items: center; justify-content: space-between; padding: 16px 0; border-top: 1px solid var(--border); margin-top: 14px;">
+                                                <span style="font-weight: 700; font-size: 0.88rem; color: #ffffff;"><%= t('dash.wel_enable') %></span>
+                                                <label class="switch">
+                                                    <input type="checkbox" name="isEnabled" <%= welcome.isEnabled ? 'checked' : '' %>>
+                                                    <span class="slider"></span>
+                                                </label>
+                                            </div>
+                                        </div>
+                                        <div class="tool-card glass-panel" style="border-radius: 18px; padding: 22px;">
+                                            <div class="tool-title">
+                                                <%- getWelcomeSvg('arrows-alt') %>
+                                                <span><%= t('dash.wel_avatar_size') %></span>
+                                            </div>
+                                            <input type="range" id="sizeRange" name="avatarSize" min="50" max="1000"
+                                                value="<%= welcome.avatarSize %>" style="margin-top: 10px;">
+                                            <div class="preview-info" style="margin-top: 10px; font-weight: 700; color: #ffffff; font-size: 0.85rem; display: flex; justify-content: space-between;">
+                                                <span style="color: var(--text-dim);"><%= t('dash.wel_curr_size') %></span>
+                                                <span id="sizeVal"><%= welcome.avatarSize %>px</span>
+                                            </div>
+                                        </div>
+                                        <div class="tool-card glass-panel" style="border-radius: 18px; padding: 22px;">
+                                            <div class="tool-title">
+                                                <%- getWelcomeSvg('image') %>
+                                                <span><%= t('dash.wel_bg_title') %></span>
+                                            </div>
+                                            <input type="file" name="backgroundImage" id="fileInput"
+                                                style="display: none;" accept="image/*">
+                                            <div class="upload-zone" onclick="document.getElementById('fileInput').click()">
+                                                <%- getWelcomeSvg('cloud-upload-alt', 'font-size: 1.5rem; opacity: 0.6;') %>
+                                                <p style="font-size: 0.82rem; margin-top: 6px;"><%= t('dash.wel_bg_upload') %></p>
+                                                <span id="fileName" style="font-size: 0.72rem; color: #ffffff; margin-top: 4px; display: block; font-weight: 600;"></span>
+                                            </div>
+                                        </div>
+                                        <div class="tool-card glass-panel" style="border-radius: 18px; padding: 22px;">
+                                            <div class="tool-title">
+                                                <%- getWelcomeSvg('crosshairs') %>
+                                                <span><%= t('dash.wel_coords_title') %></span>
+                                            </div>
+                                            <div class="preview-info" style="margin-top: 10px; font-weight: 700; color: #ffffff; font-size: 0.88rem; display: flex; align-items: center; justify-content: space-around;">
+                                                <div><span style="color: var(--text-dim);">X:</span> <span id="valX"><%= welcome.avatarX %></span></div>
+                                                <span style="opacity: 0.2;">|</span>
+                                                <div><span style="color: var(--text-dim);">Y:</span> <span id="valY"><%= welcome.avatarY %></span></div>
+                                            </div>
+                                            <input type="hidden" name="avatarX" id="inputX" value="<%= welcome.avatarX %>">
+                                            <input type="hidden" name="avatarY" id="inputY" value="<%= welcome.avatarY %>">
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="save-bar" id="saveBar" style="border-radius: 100px;">
+                                    <div class="save-bar-icon" style="background: rgba(255, 255, 255, 0.08); color: #ffffff;">
+                                        <%- getWelcomeSvg('save') %>
+                                    </div>
+                                    <div class="save-bar-content">
+                                        <div class="save-bar-text">
+                                            <h3 style="font-family: var(--font-jakarta), 'Cairo', sans-serif;"><%= t('dash.wel_unsaved_t') %></h3>
+                                            <p><%= t('dash.wel_unsaved_d') %></p>
+                                        </div>
+                                    </div>
+                                    <div class="save-bar-actions">
+                                        <button type="button" class="btn btn-undo discard-btn"
+                                            style="border-radius: 12px; height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: rgba(255,255,255,0.06); color: #ffffff; border: 1px solid var(--border); font-weight: 700; padding: 0 18px; cursor: pointer;">
+                                            <%= t('dash.wel_undo') %> <%- getWelcomeSvg('undo') %>
+                                        </button>
+                                        <button type="submit" class="btn btn-save-vibrant"
+                                            style="border-radius: 12px; height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: #ffffff !important; color: #090a0c !important; font-weight: 800; border: none; padding: 0 22px; cursor: pointer;">
+                                            <%= t('dash.wel_save') %> <%- getWelcomeSvg('circle-check', 'stroke: #090a0c;') %>
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                            <script>
+                                (function () {
+                                    const canvas = document.getElementById('welcomeCanvas');
+                                    if (!canvas) return;
+                                    const ctx = canvas.getContext('2d');
+                                    const sizeRange = document.getElementById('sizeRange');
+                                    const inputX = document.getElementById('inputX');
+                                    const inputY = document.getElementById('inputY');
+                                    const saveBar = document.getElementById('saveBar');
+                                    const canvasData = canvas.dataset;
+                                    const welcomeConfig = {
+                                        x: parseInt(canvasData.x) || 150,
+                                        y: parseInt(canvasData.y) || 150,
+                                        size: parseInt(canvasData.size) || 180,
+                                        bg: canvasData.bg || ""
+                                    };
+                                    let currentX = welcomeConfig.x;
+                                    let currentY = welcomeConfig.y;
+                                    let currentSize = welcomeConfig.size;
+                                    let isDragging = false;
+                                    let isResizing = false;
+                                    const backgroundImg = new Image();
+                                    
+                                    function draw() {
+                                        if (welcomeConfig.bg && !backgroundImg.complete) return;
+                                        if (welcomeConfig.bg && backgroundImg.naturalWidth) {
+                                            canvas.width = backgroundImg.naturalWidth;
+                                            canvas.height = backgroundImg.naturalHeight;
+                                        } else {
+                                            canvas.width = 1024;
+                                            canvas.height = 500;
+                                        }
+                                        canvas.parentNode.style.aspectRatio = `${canvas.width} / ${canvas.height}`;
+                                        ctx.clearRect(0, 0, canvas.width, canvas.height);
+                                        
+                                        if (welcomeConfig.bg && backgroundImg.complete) {
+                                            ctx.drawImage(backgroundImg, 0, 0, canvas.width, canvas.height);
+                                        } else {
+                                            ctx.fillStyle = "#121316";
+                                            ctx.fillRect(0, 0, canvas.width, canvas.height);
+                                            ctx.fillStyle = "rgba(255, 255, 255, 0.25)";
+                                            ctx.font = "bold 20px 'Cairo', sans-serif";
+                                            ctx.textAlign = "center";
+                                            ctx.fillText("<%= t('dash.wel_canvas_empty') %>", canvas.width / 2, canvas.height / 2);
+                                        }
+                                        
+                                        ctx.save();
+                                        ctx.beginPath();
+                                        ctx.arc(currentX, currentY, currentSize / 2, 0, Math.PI * 2);
+                                        ctx.strokeStyle = '#ffffff';
+                                        ctx.lineWidth = 3;
+                                        ctx.setLineDash([8, 6]);
+                                        ctx.stroke();
+                                        ctx.clip();
+                                        
+                                        ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+                                        ctx.fillRect(currentX - currentSize / 2, currentY - currentSize / 2, currentSize, currentSize);
+                                        
+                                        ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+                                        ctx.beginPath();
+                                        ctx.arc(currentX, currentY - currentSize * 0.1, currentSize * 0.16, 0, Math.PI * 2);
+                                        ctx.fill();
+                                        ctx.beginPath();
+                                        ctx.arc(currentX, currentY + currentSize * 0.38, currentSize * 0.32, Math.PI, 0);
+                                        ctx.fill();
+                                        ctx.restore();
+                                        
+                                        ctx.beginPath();
+                                        ctx.arc(currentX, currentY, 4, 0, Math.PI * 2);
+                                        ctx.fillStyle = '#ffffff';
+                                        ctx.fill();
+                                        
+                                        ctx.beginPath();
+                                        ctx.arc(currentX + currentSize / 2, currentY, 8, 0, Math.PI * 2);
+                                        ctx.fillStyle = '#ffffff';
+                                        ctx.fill();
+                                        ctx.strokeStyle = '#090a0c';
+                                        ctx.lineWidth = 2;
+                                        ctx.stroke();
+                                    }
+                                    
+                                    backgroundImg.onload = draw;
+                                    if (welcomeConfig.bg) {
+                                        backgroundImg.src = welcomeConfig.bg;
+                                        if (backgroundImg.complete) draw();
+                                    } else {
+                                        draw();
+                                    }
+                                    
+                                    function getMousePos(evt) {
+                                        const rect = canvas.getBoundingClientRect();
+                                        const scaleX = canvas.width / rect.width;
+                                        const scaleY = canvas.height / rect.height;
+                                        return {
+                                            x: (evt.clientX - rect.left) * scaleX,
+                                            y: (evt.clientY - rect.top) * scaleY
+                                        };
+                                    }
+                                    
+                                    canvas.addEventListener('mousedown', (e) => {
+                                        const pos = getMousePos(e);
+                                        const dist = Math.sqrt((pos.x - currentX) ** 2 + (pos.y - currentY) ** 2);
+                                        const edgeThreshold = 18;
+                                        if (Math.abs(dist - currentSize / 2) < edgeThreshold) {
+                                            isResizing = true;
+                                            if (saveBar) saveBar.classList.add('active');
+                                        } else if (dist < currentSize / 2) {
+                                            isDragging = true;
+                                            if (saveBar) saveBar.classList.add('active');
+                                        }
+                                    });
+                                    
+                                    window.addEventListener('mousemove', (e) => {
+                                        const pos = getMousePos(e);
+                                        const dist = Math.sqrt((pos.x - currentX) ** 2 + (pos.y - currentY) ** 2);
+                                        const edgeThreshold = 18;
+                                        if (Math.abs(dist - currentSize / 2) < edgeThreshold) {
+                                            canvas.style.cursor = 'ne-resize';
+                                        } else if (dist < currentSize / 2) {
+                                            canvas.style.cursor = 'move';
+                                        } else {
+                                            canvas.style.cursor = 'crosshair';
+                                        }
+                                        if (isDragging) {
+                                            currentX = Math.round(Math.max(0, Math.min(canvas.width, pos.x)));
+                                            currentY = Math.round(Math.max(0, Math.min(canvas.height, pos.y)));
+                                            document.getElementById('valX').textContent = currentX;
+                                            document.getElementById('valY').textContent = currentY;
+                                            inputX.value = currentX;
+                                            inputY.value = currentY;
+                                            draw();
+                                        } else if (isResizing) {
+                                            const d = Math.sqrt((pos.x - currentX) ** 2 + (pos.y - currentY) ** 2);
+                                            currentSize = Math.round(Math.max(50, Math.min(2000, d * 2)));
+                                            sizeRange.value = currentSize;
+                                            document.getElementById('sizeVal').textContent = currentSize + 'px';
+                                            draw();
+                                        }
+                                    });
+                                    
+                                    window.addEventListener('mouseup', () => {
+                                        isDragging = false;
+                                        isResizing = false;
+                                    });
+                                    
+                                    canvas.addEventListener('wheel', (e) => {
+                                        e.preventDefault();
+                                        const pos = getMousePos(e);
+                                        const dist = Math.sqrt((pos.x - currentX) ** 2 + (pos.y - currentY) ** 2);
+                                        if (dist > currentSize / 2) return;
+                                        const delta = e.deltaY > 0 ? -20 : 20;
+                                        currentSize = Math.max(50, Math.min(2000, currentSize + delta));
+                                        sizeRange.value = currentSize;
+                                        document.getElementById('sizeVal').textContent = currentSize + 'px';
+                                        if (saveBar) saveBar.classList.add('active');
+                                        draw();
+                                    }, { passive: false });
+                                    
+                                    sizeRange.addEventListener('input', (e) => {
+                                        currentSize = parseInt(e.target.value);
+                                        document.getElementById('sizeVal').textContent = currentSize + 'px';
+                                        if (saveBar) saveBar.classList.add('active');
+                                        draw();
+                                    });
+                                    
+                                    function addTag(tag) {
+                                        const input = document.getElementById('messageInput');
+                                        if (!input) return;
+                                        const start = input.selectionStart;
+                                        const end = input.selectionEnd;
+                                        const text = input.value;
+                                        input.value = text.substring(0, start) + tag + text.substring(end);
+                                        if (saveBar) saveBar.classList.add('active');
+                                        input.focus();
+                                    }
+                                    window.addTag = addTag;
+                                    
+                                    document.getElementById('fileInput').addEventListener('change', function (e) {
+                                        if (this.files && this.files[0]) {
+                                            const reader = new FileReader();
+                                            reader.onload = function (evt) {
+                                                welcomeConfig.bg = evt.target.result;
+                                                backgroundImg.src = evt.target.result;
+                                                document.getElementById('fileName').textContent = e.target.files[0].name;
+                                            };
+                                            reader.readAsDataURL(this.files[0]);
+                                            if (saveBar) saveBar.classList.add('active');
+                                        }
+                                    });
+                                    
+                                    document.querySelectorAll('input, select, textarea').forEach(el => {
+                                        el.addEventListener('input', () => {
+                                            if (saveBar) saveBar.classList.add('active');
+                                        });
+                                    });
+                                })();
+                            </script>
+                    </div>
+                </div>
+        </div>
+        <%- include('partials/command-palette') %>
+        <%- include('partials/notification-center') %>
+        <%- include('partials/scripts') %>
+    </body>
+
+</html>

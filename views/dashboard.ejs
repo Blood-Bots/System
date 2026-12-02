@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="<%= typeof lang !== 'undefined' ? lang : 'ar' %>" dir="<%= typeof dir !== 'undefined' ? dir : 'rtl' %>">
+<%- include('partials/head', { title: t('dash.ov_head') }) %>
+<%- include('partials/iconsax-helper') %>
+<%
+    const safeUser = typeof user !== 'undefined' && user ? user : { username: 'Admin' };
+    const safeGuildName = typeof guildName !== 'undefined' && guildName ? guildName : (typeof serverNameAr !== 'undefined' ? serverNameAr : 'Blood Server');
+    const safeTodayStats = typeof todayStats !== 'undefined' && todayStats ? todayStats : { joins: 0, leaves: 0, messages: 0 };
+    const safeStats = typeof stats !== 'undefined' && stats ? stats : [];
+    const safeDays = typeof days !== 'undefined' && days ? Number(days) : 7;
+    const rangeLabels = {
+        7: { label: t('dash.ov_r7'), badge: '7D' },
+        14: { label: t('dash.ov_r14'), badge: '14D' },
+        30: { label: t('dash.ov_r30'), badge: '30D' },
+        90: { label: t('dash.ov_r90'), badge: '90D' },
+        180: { label: t('dash.ov_r180'), badge: '6M' },
+        365: { label: t('dash.ov_r365'), badge: '1Y' }
+    };
+    const activeRange = rangeLabels[safeDays] || rangeLabels[7];
+%>
+<body>
+    <div class="app-container">
+        <%- include('partials/sidebar', { active: 'dashboard' }) %>
+
+        <div class="main-wrapper">
+            <%- include('partials/topbar', { title: t('dash.ov_topbar') }) %>
+
+            <main class="content-area">
+                <section class="metric-stream-grid">
+                    <div class="metric-card">
+                        <div class="metric-card-top">
+                            <div class="metric-title-group">
+                                <div class="metric-badge-icon">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path opacity="0.4" d="M9 2C6.38 2 4.25 4.13 4.25 6.75C4.25 9.32 6.26 11.4 8.88 11.49C8.96 11.48 9.04 11.48 9.1 11.49C9.12 11.49 9.13 11.49 9.15 11.49C9.16 11.49 9.16 11.49 9.17 11.49C11.73 11.4 13.74 9.32 13.75 6.75C13.75 4.13 11.62 2 9 2Z" fill="currentColor"/>
+<path d="M14.0809 14.1499C11.2909 12.2899 6.74094 12.2899 3.93094 14.1499C2.66094 14.9999 1.96094 16.1499 1.96094 17.3799C1.96094 18.6099 2.66094 19.7499 3.92094 20.5899C5.32094 21.5299 7.16094 21.9999 9.00094 21.9999C10.8409 21.9999 12.6809 21.5299 14.0809 20.5899C15.3409 19.7399 16.0409 18.5999 16.0409 17.3599C16.0309 16.1299 15.3409 14.9899 14.0809 14.1499Z" fill="currentColor"/>
+<path opacity="0.4" d="M19.9894 7.3401C20.1494 9.2801 18.7694 10.9801 16.8594 11.2101C16.8494 11.2101 16.8494 11.2101 16.8394 11.2101H16.8094C16.7494 11.2101 16.6894 11.2101 16.6394 11.2301C15.6694 11.2801 14.7794 10.9701 14.1094 10.4001C15.1394 9.4801 15.7294 8.1001 15.6094 6.6001C15.5394 5.7901 15.2594 5.0501 14.8394 4.4201C15.2194 4.2301 15.6594 4.1101 16.1094 4.0701C18.0694 3.9001 19.8194 5.3601 19.9894 7.3401Z" fill="currentColor"/>
+<path d="M21.9902 16.5899C21.9102 17.5599 21.2902 18.3999 20.2502 18.9699C19.2502 19.5199 17.9902 19.7799 16.7402 19.7499C17.4602 19.0999 17.8802 18.2899 17.9602 17.4299C18.0602 16.1899 17.4702 14.9999 16.2902 14.0499C15.6202 13.5199 14.8402 13.0999 13.9902 12.7899C16.2002 12.1499 18.9802 12.5799 20.6902 13.9599C21.6102 14.6999 22.0802 15.6299 21.9902 16.5899Z" fill="currentColor"/>
+                                    </svg>
+                                </div>
+                                <span class="metric-title"><%= t('dash.ov_m_members') %></span>
+                            </div>
+                        </div>
+                        <div class="metric-value-row">
+                            <span class="metric-number en-num" id="metricMemberCount"><%= typeof guildMemberCount !== 'undefined' ? Number(guildMemberCount).toLocaleString('en-US') : '0' %></span>
+                        </div>
+                    </div>
+
+                    <div class="metric-card">
+                        <div class="metric-card-top">
+                            <div class="metric-title-group">
+                                <div class="metric-badge-icon">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path opacity="0.4" d="M16.19 2H7.81C4.17 2 2 4.17 2 7.81V16.18C2 19.83 4.17 22 7.81 22H16.18C19.82 22 21.99 19.83 21.99 16.19V7.81C22 4.17 19.83 2 16.19 2Z" fill="currentColor"/>
+<path d="M7.33011 15.24C7.17011 15.24 7.01011 15.19 6.87011 15.08C6.54011 14.83 6.48011 14.36 6.73011 14.03L9.11011 10.94C9.40011 10.57 9.81011 10.33 10.2801 10.27C10.7401 10.21 11.2101 10.34 11.5801 10.63L13.4101 12.07C13.4801 12.13 13.5501 12.13 13.6001 12.12C13.6401 12.12 13.7101 12.1 13.7701 12.02L16.0801 9.04001C16.3301 8.71001 16.8101 8.65001 17.1301 8.91001C17.4601 9.16001 17.5201 9.63001 17.2601 9.96001L14.9501 12.94C14.6601 13.31 14.2501 13.55 13.7801 13.6C13.3101 13.66 12.8501 13.53 12.4801 13.24L10.6501 11.8C10.5801 11.74 10.5001 11.74 10.4601 11.75C10.4201 11.75 10.3501 11.77 10.2901 11.85L7.91011 14.94C7.78011 15.14 7.56011 15.24 7.33011 15.24Z" fill="currentColor"/>
+                                    </svg>
+                                </div>
+                                <span class="metric-title"><%= t('dash.ov_m_flow') %></span>
+                            </div>
+                        </div>
+                        <div class="metric-value-row">
+                            <% const netFlow = (safeTodayStats.joins || 0) - (safeTodayStats.leaves || 0); %>
+                            <span class="metric-number en-num"><%= (netFlow >= 0 ? '+' : '') + netFlow %></span>
+                            <div class="metric-flow-badges">
+                                <span class="flow-badge join" title="<%= t('dash.ov_m_new') %>">
+                                    <span class="flow-icon">&uarr;</span>
+                                    <span class="en-num"><%= safeTodayStats.joins %></span>
+                                    <span class="flow-text"><%= t('dash.ov_m_join') %></span>
+                                </span>
+                                <span class="flow-badge leave" title="<%= t('dash.ov_m_left') %>">
+                                    <span class="flow-icon">&darr;</span>
+                                    <span class="en-num"><%= safeTodayStats.leaves %></span>
+                                    <span class="flow-text"><%= t('dash.ov_m_leave') %></span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="metric-card">
+                        <div class="metric-card-top">
+                            <div class="metric-title-group">
+                                <div class="metric-badge-icon">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path opacity="0.4" d="M17.98 10.79V14.79C17.98 15.05 17.97 15.3 17.94 15.54C17.71 18.24 16.12 19.58 13.19 19.58H12.79C12.54 19.58 12.3 19.7 12.15 19.9L10.95 21.5C10.42 22.21 9.56 22.21 9.03 21.5L7.82999 19.9C7.69999 19.73 7.41 19.58 7.19 19.58H6.79001C3.60001 19.58 2 18.79 2 14.79V10.79C2 7.86001 3.35001 6.27001 6.04001 6.04001C6.28001 6.01001 6.53001 6 6.79001 6H13.19C16.38 6 17.98 7.60001 17.98 10.79Z" fill="currentColor"/>
+<path d="M9.99023 14C9.43023 14 8.99023 13.55 8.99023 13C8.99023 12.45 9.44023 12 9.99023 12C10.5402 12 10.9902 12.45 10.9902 13C10.9902 13.55 10.5502 14 9.99023 14Z" fill="currentColor"/>
+<path d="M13.4902 14C12.9302 14 12.4902 13.55 12.4902 13C12.4902 12.45 12.9402 12 13.4902 12C14.0402 12 14.4902 12.45 14.4902 13C14.4902 13.55 14.0402 14 13.4902 14Z" fill="currentColor"/>
+<path d="M6.5 14C5.94 14 5.5 13.55 5.5 13C5.5 12.45 5.95 12 6.5 12C7.05 12 7.5 12.45 7.5 13C7.5 13.55 7.05 14 6.5 14Z" fill="currentColor"/>
+<path d="M21.9791 6.79001V10.79C21.9791 13.73 20.6291 15.31 17.9391 15.54C17.9691 15.3 17.9791 15.05 17.9791 14.79V10.79C17.9791 7.60001 16.3791 6 13.1891 6H6.78906C6.52906 6 6.27906 6.01001 6.03906 6.04001C6.26906 3.35001 7.85906 2 10.7891 2H17.1891C20.3791 2 21.9791 3.60001 21.9791 6.79001Z" fill="currentColor"/>
+                                    </svg>
+                                </div>
+                                <span class="metric-title"><%= t('dash.ov_m_msgs') %></span>
+                            </div>
+                        </div>
+                        <div class="metric-value-row">
+                            <span class="metric-number en-num" id="metricMessagesCount"><%= Number(safeTodayStats.messages || 0).toLocaleString('en-US') %></span>
+                        </div>
+                    </div>
+
+                    <div class="metric-card">
+                        <div class="metric-card-top">
+                            <div class="metric-title-group">
+                                <div class="metric-badge-icon">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path opacity="0.4" d="M15 4H9C6.24 4 4 6.24 4 9V15C4 17.76 6.24 20 9 20H15C17.76 20 20 17.76 20 15V9C20 6.24 17.76 4 15 4ZM17.26 14.26C17.26 15.92 15.92 17.26 14.26 17.26H9.74C8.08 17.26 6.74 15.92 6.74 14.26V9.74C6.74 8.08 8.08 6.74 9.74 6.74H14.25C15.91 6.74 17.25 8.08 17.25 9.74V14.26H17.26Z" fill="currentColor"/>
+<path d="M9.06055 2.75V4H9.00055C8.50055 4 8.02055 4.07 7.56055 4.21V2.75C7.56055 2.34 7.89055 2 8.31055 2C8.72055 2 9.06055 2.34 9.06055 2.75Z" fill="currentColor"/>
+<path d="M12.75 2.75V4H11.25V2.75C11.25 2.34 11.59 2 12 2C12.41 2 12.75 2.34 12.75 2.75Z" fill="currentColor"/>
+<path d="M16.4492 2.75V4.21C15.9892 4.07 15.4992 4 14.9992 4H14.9492V2.75C14.9492 2.34 15.2892 2 15.6992 2C16.1092 2 16.4492 2.34 16.4492 2.75Z" fill="currentColor"/>
+<path d="M21.9991 8.30005C21.9991 8.72005 21.6691 9.05005 21.2491 9.05005H19.9991V9.00005C19.9991 8.50005 19.9291 8.01005 19.7891 7.55005H21.2491C21.6691 7.55005 21.9991 7.89005 21.9991 8.30005Z" fill="currentColor"/>
+<path d="M22 12C22 12.41 21.67 12.75 21.25 12.75H20V11.25H21.25C21.67 11.25 22 11.58 22 12Z" fill="currentColor"/>
+<path d="M21.9991 15.7C21.9991 16.11 21.6691 16.45 21.2491 16.45H19.7891C19.9291 15.99 19.9991 15.5 19.9991 15V14.95H21.2491C21.6691 14.95 21.9991 15.28 21.9991 15.7Z" fill="currentColor"/>
+<path d="M16.4492 19.79V21.25C16.4492 21.66 16.1092 22 15.6992 22C15.2892 22 14.9492 21.66 14.9492 21.25V20H14.9992C15.4992 20 15.9892 19.93 16.4492 19.79Z" fill="currentColor"/>
+<path d="M12.7598 20V21.25C12.7598 21.66 12.4198 22 12.0098 22C11.5898 22 11.2598 21.66 11.2598 21.25V20H12.7598Z" fill="currentColor"/>
+<path d="M9.06055 20V21.25C9.06055 21.66 8.72055 22 8.31055 22C7.89055 22 7.56055 21.66 7.56055 21.25V19.79C8.02055 19.93 8.50055 20 9.00055 20H9.06055Z" fill="currentColor"/>
+<path d="M4.21 7.55005C4.07 8.01005 4 8.50005 4 9.00005V9.05005H2.75C2.34 9.05005 2 8.72005 2 8.30005C2 7.89005 2.34 7.55005H4.21Z" fill="currentColor"/>
+<path d="M4 11.25V12.75H2.75C2.34 12.75 2 12.41 2 12C2 11.58 2.34 11.25 2.75 11.25H4Z" fill="currentColor"/>
+<path d="M4.21 16.45H2.75C2.34 16.45 2 16.11 2 15.7C2 15.28 2.34 14.95 2.75 14.95H4V15C4 15.5 4.07 15.99 4.21 16.45Z" fill="currentColor"/>
+<path d="M14.2602 6.73999H9.74023C8.08023 6.73999 6.74023 8.07999 6.74023 9.73999V14.25C6.74023 15.91 8.08023 17.25 9.74023 17.25H14.2502C15.9102 17.25 17.2502 15.91 17.2502 14.25V9.73999C17.2602 8.08999 15.9102 6.73999 14.2602 6.73999ZM13.5902 13.04L12.6502 14.68C12.5102 14.92 12.2602 15.06 12.0002 15.06C11.8702 15.06 11.7402 15.03 11.6302 14.96C11.2702 14.75 11.1502 14.29 11.3502 13.94L12.0302 12.76H11.4402C10.9602 12.76 10.5702 12.55 10.3602 12.19C10.1502 11.83 10.1702 11.38 10.4002 10.97L11.3402 9.32999C11.5502 8.96999 12.0102 8.84999 12.3602 9.04999C12.7202 9.25999 12.8402 9.71999 12.6402 10.07L11.9602 11.25H12.5502C13.0302 11.25 13.4202 11.46 13.6302 11.82C13.8502 12.18 13.8302 12.62 13.5902 13.04Z" fill="currentColor"/>
+                                    </svg>
+                                </div>
+                                <span class="metric-title"><%= t('dash.ov_m_rules') %></span>
+                            </div>
+                        </div>
+                        <div class="metric-value-row">
+                            <span class="metric-number en-num"><%= typeof autoRepliesCount !== 'undefined' ? autoRepliesCount : 0 %></span>
+                            <span class="flow-badge active-rules-badge">
+                                <span class="pulse-dot-sm"></span>
+                                <span class="flow-text"><%= t('dash.ov_m_rules_unit') %></span>
+                            </span>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="charts-stream-section fade-in">
+                    <div class="charts-section-header">
+                        <div class="charts-section-title">
+                            <h2><%= t('dash.ov_charts_t') %></h2>
+                        </div>
+
+                        <div class="range-dropdown-wrapper" id="analyticsRangeDropdown">
+                            <button type="button" class="range-dropdown-btn" id="rangeDropdownTrigger" aria-expanded="false" aria-haspopup="listbox">
+                                <%- getIconsaxHelper('calendar', 'width: 16px; height: 16px;', 'range-dropdown-icon') %>
+                                <span class="range-dropdown-label" id="rangeDropdownCurrent"><%= activeRange.label %></span>
+                                <span class="range-badge en-num" id="rangeDropdownBadge"><%= activeRange.badge %></span>
+                                <%- getIconsaxHelper('arrow-circle-down', 'width: 14px; height: 14px;', 'range-chevron') %>
+                            </button>
+                            <div class="range-dropdown-menu" id="rangeDropdownMenu" role="listbox">
+                                <button type="button" class="range-dropdown-option <%= safeDays == 7 ? 'active' : '' %>" data-days="7" data-label="<%= t('dash.ov_r7') %>" data-badge="7D" role="option">
+                                    <span><%= t('dash.ov_r7') %></span>
+                                    <span class="range-badge en-num">7D</span>
+                                </button>
+                                <button type="button" class="range-dropdown-option <%= safeDays == 14 ? 'active' : '' %>" data-days="14" data-label="<%= t('dash.ov_r14') %>" data-badge="14D" role="option">
+                                    <span><%= t('dash.ov_r14') %></span>
+                                    <span class="range-badge en-num">14D</span>
+                                </button>
+                                <button type="button" class="range-dropdown-option <%= safeDays == 30 ? 'active' : '' %>" data-days="30" data-label="<%= t('dash.ov_r30') %>" data-badge="30D" role="option">
+                                    <span><%= t('dash.ov_r30') %></span>
+                                    <span class="range-badge en-num">30D</span>
+                                </button>
+                                <button type="button" class="range-dropdown-option <%= safeDays == 90 ? 'active' : '' %>" data-days="90" data-label="<%= t('dash.ov_r90') %>" data-badge="90D" role="option">
+                                    <span><%= t('dash.ov_r90') %></span>
+                                    <span class="range-badge en-num">90D</span>
+                                </button>
+                                <button type="button" class="range-dropdown-option <%= safeDays == 180 ? 'active' : '' %>" data-days="180" data-label="<%= t('dash.ov_r180') %>" data-badge="6M" role="option">
+                                    <span><%= t('dash.ov_r180') %></span>
+                                    <span class="range-badge en-num">6M</span>
+                                </button>
+                                <button type="button" class="range-dropdown-option <%= safeDays == 365 ? 'active' : '' %>" data-days="365" data-label="<%= t('dash.ov_r365') %>" data-badge="1Y" role="option">
+                                    <span><%= t('dash.ov_r365') %></span>
+                                    <span class="range-badge en-num">1Y</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="charts-stream-grid">
+                        <div class="chart-panel-card col-7">
+                            <div class="chart-card-head">
+                                <div class="chart-card-meta">
+                                    <h4><%= t('dash.ov_c1_t') %></h4>
+                                    <p><%= t('dash.ov_c1_d') %></p>
+                                </div>
+                            </div>
+                            <div class="chart-canvas-wrapper">
+                                <canvas id="memberFlowChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="chart-panel-card col-5">
+                            <div class="chart-card-head">
+                                <div class="chart-card-meta">
+                                    <h4><%= t('dash.ov_c2_t') %></h4>
+                                    <p><%= t('dash.ov_c2_d') %></p>
+                                </div>
+                            </div>
+                            <div class="chart-canvas-wrapper">
+                                <canvas id="joinsLeavesChart"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="chart-panel-card col-12">
+                            <div class="chart-card-head">
+                                <div class="chart-card-meta">
+                                    <h4><%= t('dash.ov_c3_t') %></h4>
+                                    <p><%= t('dash.ov_c3_d') %></p>
+                                </div>
+                            </div>
+                            <div class="chart-canvas-wrapper wide">
+                                <canvas id="messagesChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <div id="analyticsData" style="display: none;" 
+         data-stats='<%- typeof stats !== "undefined" ? JSON.stringify(stats) : "[]" %>'>
+    </div>
+
+    <%- include('partials/command-palette') %>
+    <%- include('partials/notification-center') %>
+    <%- include('partials/scripts') %>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const dataContainer = document.getElementById('analyticsData');
+            let statsData = JSON.parse(dataContainer.getAttribute('data-stats') || '[]');
+            
+            let memberFlowChart, joinsLeavesChart, messagesChart;
+
+            const setupChartTheme = () => {
+                if (typeof Chart === 'undefined') return;
+                Chart.defaults.color = '#8492a6';
+                Chart.defaults.font.family = "'Inter', 'Cairo', sans-serif";
+                Chart.defaults.font.weight = '400';
+                Chart.defaults.plugins.tooltip.backgroundColor = '#18191e';
+                Chart.defaults.plugins.tooltip.titleColor = '#ffffff';
+                Chart.defaults.plugins.tooltip.bodyColor = '#cbd5e1';
+                Chart.defaults.plugins.tooltip.borderColor = 'rgba(255, 255, 255, 0.12)';
+                Chart.defaults.plugins.tooltip.borderWidth = 1;
+                Chart.defaults.plugins.tooltip.padding = 10;
+                Chart.defaults.plugins.tooltip.cornerRadius = 6;
+                Chart.defaults.plugins.tooltip.boxPadding = 4;
+            };
+
+            const renderAllCharts = (data) => {
+                if (typeof Chart === 'undefined') {
+                    setTimeout(() => renderAllCharts(data), 50);
+                    return;
+                }
+                setupChartTheme();
+
+                const labels = data.map(item => item.date);
+                const joinsData = data.map(item => item.joins);
+                const leavesData = data.map(item => item.leaves);
+                const messagesData = data.map(item => item.messages);
+
+                let runningTotal = 0;
+                const flowData = data.map(item => {
+                    runningTotal += (item.joins - item.leaves);
+                    return runningTotal;
+                });
+
+                const flowCtx = document.getElementById('memberFlowChart')?.getContext('2d');
+                if (flowCtx) {
+                    if (memberFlowChart) memberFlowChart.destroy();
+                    const gradient = flowCtx.createLinearGradient(0, 0, 0, 240);
+                    gradient.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
+                    gradient.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
+
+                    memberFlowChart = new Chart(flowCtx, {
+                        type: 'line',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: "<%= t('dash.ov_c1_lbl') %>",
+                                data: flowData,
+                                borderColor: '#ffffff',
+                                borderWidth: 2.2,
+                                backgroundColor: gradient,
+                                fill: true,
+                                tension: 0.35,
+                                pointBackgroundColor: '#ffffff',
+                                pointBorderColor: '#121316',
+                                pointBorderWidth: 2,
+                                pointRadius: 3,
+                                pointHoverRadius: 6
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            layout: { padding: { left: 10 } },
+                            interaction: { mode: 'index', intersect: false },
+                            plugins: { legend: { display: false } },
+                            scales: {
+                                y: {
+                                    grid: { color: 'rgba(255, 255, 255, 0.04)' },
+                                    ticks: { 
+                                        font: { family: "'JetBrains Mono'" },
+                                        callback: (v) => Number(v).toLocaleString('en-US')
+                                    }
+                                },
+                                x: {
+                                    grid: { display: false },
+                                    ticks: { font: { family: "'JetBrains Mono'" } }
+                                }
+                            }
+                        }
+                    });
+                }
+
+                const joinsLeavesCtx = document.getElementById('joinsLeavesChart')?.getContext('2d');
+                if (joinsLeavesCtx) {
+                    if (joinsLeavesChart) joinsLeavesChart.destroy();
+                    joinsLeavesChart = new Chart(joinsLeavesCtx, {
+                        type: 'bar',
+                        data: {
+                            labels: labels,
+                            datasets: [
+                                {
+                                    label: "<%= t('dash.ov_c2_join') %>",
+                                    data: joinsData,
+                                    backgroundColor: 'rgba(255, 255, 255, 0.85)',
+                                    hoverBackgroundColor: '#ffffff',
+                                    borderRadius: 4,
+                                    barPercentage: 0.6
+                                },
+                                {
+                                    label: "<%= t('dash.ov_c2_leave') %>",
+                                    data: leavesData,
+                                    backgroundColor: 'rgba(113, 113, 122, 0.65)',
+                                    hoverBackgroundColor: '#a1a1aa',
+                                    borderRadius: 4,
+                                    barPercentage: 0.6
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            interaction: { mode: 'index', intersect: false },
+                            plugins: {
+                                legend: {
+                                    position: 'top',
+                                    labels: { boxWidth: 10, font: { size: 11, weight: '500' } }
+                                }
+                            },
+                            scales: {
+                                y: {
+                                    grid: { color: 'rgba(255, 255, 255, 0.04)' },
+                                    ticks: { font: { family: "'JetBrains Mono'" } }
+                                },
+                                x: {
+                                    grid: { display: false },
+                                    ticks: { font: { family: "'JetBrains Mono'" } }
+                                }
+                            }
+                        }
+                    });
+                }
+
+                const msgCtx = document.getElementById('messagesChart')?.getContext('2d');
+                if (msgCtx) {
+                    if (messagesChart) messagesChart.destroy();
+                    const crimsonGrad = msgCtx.createLinearGradient(0, 0, 0, 260);
+                    crimsonGrad.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
+                    crimsonGrad.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
+
+                    messagesChart = new Chart(msgCtx, {
+                        type: 'line',
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                label: "<%= t('dash.ov_c3_lbl') %>",
+                                data: messagesData,
+                                borderColor: '#e4e4e7',
+                                borderWidth: 2.2,
+                                backgroundColor: crimsonGrad,
+                                fill: true,
+                                tension: 0.38,
+                                pointBackgroundColor: '#ffffff',
+                                pointBorderColor: '#121316',
+                                pointBorderWidth: 2,
+                                pointRadius: 3,
+                                pointHoverRadius: 6
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            layout: { padding: { left: 16 } },
+                            interaction: { mode: 'index', intersect: false },
+                            plugins: { legend: { display: false } },
+                            scales: {
+                                y: {
+                                    grid: { color: 'rgba(255, 255, 255, 0.04)' },
+                                    ticks: { 
+                                        font: { family: "'JetBrains Mono'" },
+                                        padding: 8,
+                                        callback: (v) => Number(v).toLocaleString('en-US')
+                                    }
+                                },
+                                x: {
+                                    grid: { display: false },
+                                    ticks: { font: { family: "'JetBrains Mono'" } }
+                                }
+                            }
+                        }
+                    });
+                }
+            };
+
+            const initChartsWhenReady = () => {
+                if (typeof Chart === 'undefined') {
+                    setTimeout(initChartsWhenReady, 100);
+                    return;
+                }
+                renderAllCharts(statsData);
+            };
+            initChartsWhenReady();
+
+            const rangeDropdown = document.getElementById('analyticsRangeDropdown');
+            const rangeTrigger = document.getElementById('rangeDropdownTrigger');
+            const rangeMenu = document.getElementById('rangeDropdownMenu');
+            const rangeLabel = document.getElementById('rangeDropdownCurrent');
+            const rangeBadge = document.getElementById('rangeDropdownBadge');
+            const rangeOptions = document.querySelectorAll('.range-dropdown-option');
+
+            if (rangeTrigger && rangeMenu && rangeDropdown) {
+                rangeTrigger.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    const isOpen = rangeDropdown.classList.toggle('open');
+                    rangeTrigger.setAttribute('aria-expanded', isOpen);
+                });
+
+                document.addEventListener('click', (e) => {
+                    if (!rangeDropdown.contains(e.target)) {
+                        rangeDropdown.classList.remove('open');
+                        rangeTrigger.setAttribute('aria-expanded', 'false');
+                    }
+                });
+
+                rangeOptions.forEach(option => {
+                    option.addEventListener('click', async (e) => {
+                        e.stopPropagation();
+                        const days = option.getAttribute('data-days');
+                        const label = option.getAttribute('data-label');
+                        const badge = option.getAttribute('data-badge');
+
+                        rangeOptions.forEach(opt => opt.classList.remove('active'));
+                        option.classList.add('active');
+
+                        if (rangeLabel) rangeLabel.textContent = label;
+                        if (rangeBadge) rangeBadge.textContent = badge;
+
+                        rangeDropdown.classList.remove('open');
+                        rangeTrigger.setAttribute('aria-expanded', 'false');
+
+                        try {
+                            const response = await fetch(`/api/analytics?days=${days}`);
+                            if (response.ok) {
+                                const result = await response.json();
+                                if (result && result.stats && typeof Chart !== 'undefined') {
+                                    renderAllCharts(result.stats);
+                                }
+                            }
+                        } catch (error) {
+                            console.error("[ANALYTICS FETCH ERROR]", error);
+                        }
+                    });
+                });
+            }
+        });
+    </script>
+</body>
+</html>

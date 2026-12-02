@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="<%= typeof lang !== 'undefined' ? lang : 'ar' %>" dir="<%= typeof dir !== 'undefined' ? dir : 'rtl' %>">
+<%- include('partials/head', { title: t('dash.tv_head') }) %>
+<%- include('partials/iconsax-helper') %>
+<%
+function getTempVoiceSvg(iconName, customStyle = '') {
+    return getIconsaxHelper(iconName, customStyle, 'svg-icon');
+}
+
+const safeConfig = (typeof config !== 'undefined' && config) ? config : {};
+const safePanel = safeConfig.panel || { title: '', description: '', image: '', color: '#ffffff' };
+const safeButtons = safeConfig.buttons || {};
+const safeGenerators = safeConfig.generators || [];
+%>
+<style>
+    .tv-tabs-wrapper {
+        display: flex;
+        justify-content: center;
+        margin-bottom: 28px;
+    }
+
+    .tv-tabs-pill-bar {
+        display: inline-flex;
+        align-items: center;
+        background: var(--bg-surface-elevated);
+        border: 1px solid var(--border);
+        border-radius: 9999px;
+        padding: 4px;
+        gap: 4px;
+    }
+
+    .tv-nav-tab {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 22px;
+        border-radius: 9999px;
+        background: transparent;
+        border: none;
+        color: var(--text-dim);
+        font-weight: 600;
+        font-size: 0.88rem;
+        cursor: pointer;
+        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        font-family: inherit;
+    }
+
+    .tv-nav-tab:hover {
+        color: #ffffff;
+    }
+
+    .tv-nav-tab.active {
+        background: #ffffff;
+        color: #090a0c;
+        font-weight: 700;
+    }
+
+    .tv-panel-card {
+        background: var(--bg-surface-elevated);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 30px;
+    }
+
+    .tv-panel-header {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 24px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .tv-panel-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--border);
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .tv-channel-icon-mini {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--border);
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .tv-name-code {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--border);
+        color: #ffffff;
+        font-family: var(--font-mono);
+        padding: 4px 10px;
+        border-radius: 8px;
+        font-size: 0.82rem;
+    }
+
+    .tv-btn-item {
+        background: rgba(255, 255, 255, 0.02);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 14px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        cursor: pointer;
+        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        color: var(--text-dim);
+    }
+
+    .tv-btn-item:hover {
+        border-color: rgba(255, 255, 255, 0.15);
+        color: #ffffff;
+        transform: translateY(-1px);
+    }
+
+    .tv-btn-item.active {
+        background: #ffffff;
+        border-color: #ffffff;
+        color: #090a0c;
+    }
+
+    .tv-btn-item.active .tv-btn-icon,
+    .tv-btn-item.active .tv-btn-label {
+        color: #090a0c;
+        font-weight: 700;
+    }
+
+    .tv-btn-icon {
+        display: flex;
+        align-items: center;
+        color: var(--text-dim);
+        transition: color 0.2s ease;
+    }
+
+    .tv-btn-label {
+        font-size: 0.88rem;
+        font-weight: 600;
+        transition: color 0.2s ease;
+    }
+
+    .tv-btn-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.2);
+        transition: all 0.2s ease;
+    }
+
+    .tv-btn-item.active .tv-btn-dot {
+        background: #090a0c;
+    }
+
+    .premium-modal {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 10000;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+    }
+
+    .modal-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.75);
+        backdrop-filter: blur(8px);
+    }
+
+    .modal-content {
+        background: #121316;
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        width: 100%;
+        max-width: 500px;
+        max-height: 90vh;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        overflow: visible !important;
+        position: relative;
+    }
+
+    .modal-header {
+        padding: 20px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .modal-header h2 {
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: #ffffff;
+    }
+
+    .close-btn {
+        background: transparent;
+        border: none;
+        color: var(--text-dim);
+        font-size: 1.5rem;
+        cursor: pointer;
+        transition: color 0.2s ease;
+    }
+
+    .close-btn:hover {
+        color: #ffffff;
+    }
+
+    .modal-body {
+        padding: 20px;
+        overflow: visible !important;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        text-align: right;
+    }
+
+    .modal-footer {
+        padding: 16px 20px;
+        background: rgba(0, 0, 0, 0.25);
+        border-top: 1px solid var(--border);
+        display: flex;
+        justify-content: flex-end;
+        gap: 12px;
+    }
+
+    .modal-footer .btn {
+        padding: 10px 22px;
+        border-radius: 10px;
+        font-size: 0.88rem;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .modal-footer .btn-secondary {
+        background: rgba(255, 255, 255, 0.05);
+        color: #ffffff;
+        border: 1px solid var(--border);
+    }
+
+    .modal-footer .btn-secondary:hover {
+        background: rgba(255, 255, 255, 0.08);
+    }
+
+    .tv-design-layout {
+        display: grid;
+        grid-template-columns: 1fr 400px;
+        gap: 28px;
+        align-items: start;
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+
+    @media (max-width: 1100px) {
+        .tv-design-layout {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .hidden {
+        display: none !important;
+    }
+</style>
+
+<body data-success="<%= locals.success ? 'true' : 'false' %>">
+    <div class="app-container">
+        <%- include('partials/sidebar', { active: 'temp-voice' }) %>
+        <div class="main-wrapper">
+            <%- include('partials/topbar', { title: t('dash.tv_head') }) %>
+            <div class="content-area">
+                <main class="page-main fade-in">
+                    <div class="page-title fade-in text-center" style="margin-bottom: 28px;">
+                        <p class="page-eyebrow">Dynamic Voice Channels</p>
+                        <h1 style="font-family: var(--font-jakarta), 'Cairo', sans-serif;"><%= t('dash.tv_head') %></h1>
+                        <p class="page-subtitle"><%= t('dash.tv_subtitle') %></p>
+                    </div>
+
+                    <div class="tv-tabs-wrapper fade-in">
+                        <div class="tv-tabs-pill-bar">
+                            <button class="tv-nav-tab active" data-target="channels">
+                                <%- getTempVoiceSvg('layer-group') %>
+                                <span><%= t('dash.tv_tab_channels') %></span>
+                            </button>
+                            <button class="tv-nav-tab" data-target="panel">
+                                <%- getTempVoiceSvg('palette') %>
+                                <span><%= t('dash.tv_tab_panel') %></span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="temp-voice-container">
+                        <div id="panel-channels" class="tab-panel-premium active fade-in">
+                            <div class="tv-panel-card glass-panel fade-in">
+                                <div class="tv-panel-header">
+                                    <div class="tv-panel-icon">
+                                        <%- getTempVoiceSvg('microphone-lines') %>
+                                    </div>
+                                    <div style="flex: 1;">
+                                        <h3 style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-size: 1.15rem; font-weight: 800; color: #ffffff;"><%= t('dash.tv_gen_t') %></h3>
+                                        <p style="font-size: 0.82rem; color: var(--text-dim); margin-top: 4px;"><%= t('dash.tv_gen_d') %></p>
+                                    </div>
+                                    <button class="btn btn-primary" onclick="openModal('addChannelModal')" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 22px; border-radius: 12px; background: #ffffff !important; color: #090a0c !important; font-weight: 700; font-size: 0.88rem; border: none; cursor: pointer; transition: all 0.2s ease;">
+                                        <%- getTempVoiceSvg('plus', 'stroke: #090a0c !important;') %> <%= t('dash.tv_add_ch') %>
+                                    </button>
+                                </div>
+                                <div class="table-box glass-panel" style="border-radius: 16px; border: 1px solid var(--border); overflow: hidden;">
+                                    <table class="premium-table responsive-table">
+                                        <thead>
+                                            <tr>
+                                                <th style="padding: 14px 20px; text-align: right; width: 35%;">
+                                                    <%- getTempVoiceSvg('volume-high', 'margin-left: 6px; opacity: 0.6;') %><%= t('dash.tv_col_ch') %>
+                                                </th>
+                                                <th style="padding: 14px 20px; text-align: right; width: 30%;">
+                                                    <%- getTempVoiceSvg('folder', 'margin-left: 6px; opacity: 0.6;') %><%= t('dash.tv_col_cat') %>
+                                                </th>
+                                                <th style="padding: 14px 20px; text-align: right; width: 23%;">
+                                                    <%- getTempVoiceSvg('code', 'margin-left: 6px; opacity: 0.6;') %><%= t('dash.tv_col_tpl') %>
+                                                </th>
+                                                <th style="padding: 14px 20px; text-align: center; width: 12%;"><%= t('dash.tv_col_act') %></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <% if (!safeGenerators || safeGenerators.length === 0) { %>
+                                                <tr>
+                                                    <td colspan="4" style="text-align: center; padding: 50px 20px;">
+                                                        <div style="color: var(--text-dim);">
+                                                            <%- getTempVoiceSvg('microphone-lines', 'width: 2.5rem; height: 2.5rem; margin-bottom: 14px; display: block; margin-left: auto; margin-right: auto; opacity: 0.3;') %>
+                                                            <p style="font-size: 0.95rem; font-weight: 700; color: #ffffff;"><%= t('dash.tv_empty_t') %></p>
+                                                            <p style="font-size: 0.82rem; margin-top: 6px; color: var(--text-dim);"><%= t('dash.tv_empty_d') %></p>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            <% } else { %>
+                                                <% safeGenerators.forEach((gen, index) => { %>
+                                                    <tr style="transition: background 0.2s ease;">
+                                                        <td style="padding: 16px 20px;">
+                                                            <% const ch = channels.find(c => c.id === gen.channelId); %>
+                                                            <div style="display: flex; align-items: center; gap: 10px;">
+                                                                <div class="tv-channel-icon-mini">
+                                                                    <%- getTempVoiceSvg('volume-high', 'width: 0.75rem; height: 0.75rem;') %>
+                                                                </div>
+                                                                <span style="font-weight: 600; color: #ffffff; font-size: 0.9rem;"><%= ch ? ch.name : gen.channelId %></span>
+                                                            </div>
+                                                        </td>
+                                                        <td style="padding: 16px 20px; color: var(--text-dim); font-size: 0.86rem; font-weight: 500;"><%= categories.find(c => c.id === gen.categoryId)?.name || t('dash.tv_same_cat') %></td>
+                                                        <td style="padding: 16px 20px;">
+                                                            <code class="tv-name-code"><%= gen.nameTemplate %></code>
+                                                        </td>
+                                                        <td style="padding: 16px 20px; text-align: center;">
+                                                            <button onclick="deleteGenerator('<%= index %>')" class="btn-icon delete-btn hover-bounce" title="<%= t('dash.tv_del_ch_tt') %>" style="width: 34px; height: 34px; border-radius: 8px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border); color: var(--text-dim); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.2s ease;">
+                                                                <%- getTempVoiceSvg('trash-alt', 'width: 0.85rem; height: 0.85rem;') %>
+                                                            </button>
+                                                        </td>
+                                                    </tr>
+                                                <% }) %>
+                                            <% } %>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="panel-panel" class="tab-panel-premium">
+                            <div class="tv-design-layout">
+                                <div style="display: flex; flex-direction: column; gap: 24px;">
+                                    <div class="tv-panel-card glass-panel fade-in">
+                                        <div class="tv-panel-header">
+                                            <div class="tv-panel-icon">
+                                                <%- getTempVoiceSvg('pen-nib') %>
+                                            </div>
+                                            <div>
+                                                <h3 style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-size: 1.1rem; font-weight: 800; color: #ffffff;"><%= t('dash.tv_msg_t') %></h3>
+                                                <p style="font-size: 0.82rem; color: var(--text-dim); margin-top: 4px;"><%= t('dash.tv_msg_d') %></p>
+                                            </div>
+                                        </div>
+                                        <div style="display: flex; flex-direction: column; gap: 20px;">
+                                            <div class="input-group">
+                                                <label class="input-label" style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-size: 0.85rem; font-weight: 700; color: var(--text-dim); margin-bottom: 8px; display: block;">
+                                                    <%- getTempVoiceSvg('heading', 'margin-left: 6px;') %><%= t('dash.tv_panel_title') %>
+                                                </label>
+                                                <input type="text" id="panel_title" value="<%= safePanel.title || '' %>" class="glowing-input" style="border-radius: 12px; width: 100%; padding: 12px 16px; font-family: inherit; font-size: 0.9rem; color: #ffffff; background: #15161a; border: 1px solid var(--border);" placeholder="<%= t('dash.tv_panel_title') %>">
+                                            </div>
+                                            <div class="input-group">
+                                                <label class="input-label" style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-size: 0.85rem; font-weight: 700; color: var(--text-dim); margin-bottom: 8px; display: block;">
+                                                    <%- getTempVoiceSvg('align-right', 'margin-left: 6px;') %><%= t('dash.tv_panel_desc') %>
+                                                </label>
+                                                <textarea id="panel_description" class="glowing-input" style="border-radius: 12px; width: 100%; padding: 12px 16px; font-family: inherit; font-size: 0.9rem; color: #ffffff; resize: vertical; min-height: 100px; background: #15161a; border: 1px solid var(--border);" rows="4"><%= safePanel.description || '' %></textarea>
+                                            </div>
+                                            <div class="input-group">
+                                                <label class="input-label" style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-size: 0.85rem; font-weight: 700; color: var(--text-dim); margin-bottom: 8px; display: block;">
+                                                    <%- getTempVoiceSvg('image', 'margin-left: 6px;') %><%= t('dash.tv_panel_img') %>
+                                                </label>
+                                                <input type="text" id="panel_image" value="<%= safePanel.image || '' %>" class="glowing-input" style="border-radius: 12px; width: 100%; padding: 12px 16px; font-family: inherit; font-size: 0.9rem; color: #ffffff; background: #15161a; border: 1px solid var(--border);" placeholder="https://...">
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="tv-panel-card glass-panel fade-in">
+                                        <div class="tv-panel-header">
+                                            <div class="tv-panel-icon">
+                                                <%- getTempVoiceSvg('hand-pointer') %>
+                                            </div>
+                                            <div>
+                                                <h3 style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-size: 1.1rem; font-weight: 800; color: #ffffff;"><%= t('dash.tv_btns_t') %></h3>
+                                                <p style="font-size: 0.82rem; color: var(--text-dim); margin-top: 4px;"><%= t('dash.tv_btns_d') %></p>
+                                            </div>
+                                        </div>
+                                        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px;">
+                                            <% const btnData = [
+                                                { key: 'rename', label: t('dash.tv_btn_rename'), icon: 'fa-pen' },
+                                                { key: 'limit', label: t('dash.tv_btn_limit'), icon: 'fa-users' },
+                                                { key: 'lock', label: t('dash.tv_btn_lock'), icon: 'fa-lock' },
+                                                { key: 'unlock', label: t('dash.tv_btn_unlock'), icon: 'fa-lock-open' },
+                                                { key: 'trust', label: t('dash.tv_btn_trust'), icon: 'fa-user-check' },
+                                                { key: 'invite', label: t('dash.tv_btn_invite'), icon: 'fa-paper-plane' },
+                                                { key: 'delete', label: t('dash.tv_btn_delete'), icon: 'fa-trash-alt' }
+                                            ]; %>
+                                            <% btnData.forEach(btn => { 
+                                                const configBtn = safeButtons[btn.key] || { enabled: false };
+                                                const isActive = configBtn.enabled;
+                                            %>
+                                                <div onclick="toggleButtonConfig('<%= btn.key %>', this)" 
+                                                     class="tv-btn-item <%= isActive ? 'active' : '' %>"
+                                                     data-key="<%= btn.key %>">
+                                                    <div class="tv-btn-icon">
+                                                        <%- getTempVoiceSvg(btn.icon) %>
+                                                    </div>
+                                                    <span class="tv-btn-label"><%= btn.label %></span>
+                                                    <div class="tv-btn-dot"></div>
+                                                </div>
+                                            <% }) %>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div style="position: sticky; top: 100px; z-index: 99;">
+                                    <div class="tv-panel-card glass-panel" style="padding: 24px; overflow: visible;">
+                                        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 1px solid var(--border);">
+                                            <%- getTempVoiceSvg('eye', 'font-size: 0.85rem;') %>
+                                            <span style="font-size: 0.8rem; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px;"><%= t('dash.tv_preview_lbl') %></span>
+                                        </div>
+                                        <div style="background: #18191e; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; display: flex;">
+                                            <div class="embed-sidebar-bar" id="embed_sidebar" style="width: 4px; background: #ffffff;" data-color="<%= safePanel.color || '#ffffff' %>"></div>
+                                            <div style="padding: 14px 16px; flex: 1;">
+                                                <div id="preview_title" style="font-weight: 700; font-size: 0.95rem; color: #ffffff; margin-bottom: 8px;"><%= safePanel.title || 'Control Panel' %></div>
+                                                <div id="preview_desc" style="font-size: 0.85rem; color: var(--text-dim); line-height: 1.5;"><%= safePanel.description || 'Use the buttons below to manage your temporary voice channel.' %></div>
+                                                <div id="preview_img_container" style="margin-top: 12px; border-radius: 6px; overflow: hidden;" class="<%= safePanel.image ? '' : 'hidden' %>">
+                                                    <img src="<%= safePanel.image || '' %>" id="preview_img" style="width: 100%; max-height: 200px; object-fit: cover; border-radius: 6px;">
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div style="margin-top: 20px; display: flex; flex-direction: column; gap: 12px;">
+                                            <div class="input-group" style="margin-bottom: 0;">
+                                                <label class="input-label" style="font-size: 0.78rem; font-weight: 700; color: var(--text-dim); margin-bottom: 6px; display: block;">
+                                                    <%- getTempVoiceSvg('hashtag', 'margin-left: 6px;') %><%= t('dash.tv_send_ch') %>
+                                                </label>
+                                                <select id="send_channel_id" class="glowing-input" style="border-radius: 12px; width: 100%; padding: 12px 16px; font-family: inherit; color: #ffffff; font-size: 0.88rem; background: #15161a; border: 1px solid var(--border);">
+                                                    <option value=""><%= t('dash.tv_send_ch_ph') %></option>
+                                                    <% channels.filter(c => c.type === 0).forEach(channel => { %>
+                                                        <option value="<%= channel.id %>"># <%= channel.name %></option>
+                                                    <% }) %>
+                                                </select>
+                                            </div>
+                                            <button onclick="sendPanel()" style="width: 100%; padding: 14px; border-radius: 12px; background: #ffffff !important; border: none; color: #090a0c !important; font-weight: 800; font-size: 0.9rem; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s ease; font-family: inherit;">
+                                                <%- getTempVoiceSvg('paper-plane', 'stroke: #090a0c;') %> <%= t('dash.tv_send_btn') %>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="save-bar" id="saveBar" style="border-radius: 100px;">
+                        <div class="save-bar-icon" style="background: rgba(255, 255, 255, 0.08); color: #ffffff; box-shadow: none;">
+                            <%- getTempVoiceSvg('save') %>
+                        </div>
+                        <div class="save-bar-content">
+                            <div class="save-bar-text">
+                                <h3 style="font-family: var(--font-jakarta), 'Cairo', sans-serif;"><%= t('dash.tv_unsaved_t') %></h3>
+                                <p><%= t('dash.tv_unsaved_d') %></p>
+                            </div>
+                        </div>
+                        <div class="save-bar-actions">
+                            <button type="button" class="btn btn-undo discard-btn" style="border-radius: 12px; height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: rgba(255,255,255,0.06); color: #ffffff; border: 1px solid var(--border); font-weight: 700; padding: 0 18px; cursor: pointer;">
+                                <%= t('dash.tv_undo') %> <%- getTempVoiceSvg('undo') %>
+                            </button>
+                            <button type="button" class="btn btn-save-vibrant" onclick="saveAll()" style="border-radius: 12px; height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: #ffffff !important; color: #090a0c !important; font-weight: 800; border: none; padding: 0 22px; cursor: pointer;">
+                                <%= t('dash.tv_save') %> <%- getTempVoiceSvg('circle-check', 'stroke: #090a0c;') %>
+                            </button>
+                        </div>
+                    </div>
+                </main>
+            </div>
+        </div>
+    </div>
+
+    <div class="premium-modal" id="addChannelModal" style="display: none;">
+        <div class="modal-overlay" onclick="closeModal('addChannelModal')"></div>
+        <div class="modal-content fade-in">
+            <div class="modal-header">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <div class="tv-panel-icon" style="width: 36px; height: 36px;">
+                        <%- getTempVoiceSvg('microphone-lines', 'width: 20px; height: 20px;') %>
+                    </div>
+                    <h2 style="font-family: var(--font-jakarta), 'Cairo', sans-serif; margin: 0; font-size: 1.15rem;"><%= t('dash.tv_modal_t') %></h2>
+                </div>
+                <button class="close-btn" onclick="closeModal('addChannelModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="input-group">
+                    <label class="input-label" style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-size: 0.85rem; font-weight: 700; color: var(--text-dim); margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+                        <%- getTempVoiceSvg('volume-high', 'width: 16px; height: 16px;') %><%= t('dash.tv_modal_vc') %>
+                    </label>
+                    <select id="new_channel_id" class="glowing-input" style="border-radius: 12px; width: 100%; padding: 12px 16px; font-family: inherit; color: #ffffff; font-size: 0.88rem; background: #15161a; border: 1px solid var(--border);">
+                        <option value=""><%= t('dash.tv_modal_vc_ph') %></option>
+                        <% channels.filter(c => c.type === 2).forEach(channel => { %>
+                            <option value="<%= channel.id %>"><%= channel.name %></option>
+                        <% }) %>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label class="input-label" style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-size: 0.85rem; font-weight: 700; color: var(--text-dim); margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+                        <%- getTempVoiceSvg('folder', 'width: 16px; height: 16px;') %><%= t('dash.tv_modal_cat') %>
+                    </label>
+                    <select id="new_category_id" class="glowing-input" style="border-radius: 12px; width: 100%; padding: 12px 16px; font-family: inherit; color: #ffffff; font-size: 0.88rem; background: #15161a; border: 1px solid var(--border);">
+                        <option value=""><%= t('dash.tv_modal_cat_def') %></option>
+                        <% categories.forEach(cat => { %>
+                            <option value="<%= cat.id %>"><%= cat.name %></option>
+                        <% }) %>
+                    </select>
+                </div>
+                <div class="input-group">
+                    <label class="input-label" style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-size: 0.85rem; font-weight: 700; color: var(--text-dim); margin-bottom: 8px; display: flex; align-items: center; gap: 6px;">
+                        <%- getTempVoiceSvg('code', 'width: 16px; height: 16px;') %><%= t('dash.tv_modal_tpl') %>
+                    </label>
+                    <input type="text" id="new_name_template" value="{user}'s Room" class="glowing-input" style="border-radius: 12px; width: 100%; padding: 12px 16px; font-family: inherit; color: #ffffff; font-size: 0.88rem; background: #15161a; border: 1px solid var(--border);" placeholder="{user}'s Room">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('addChannelModal')"><%= t('dash.tv_cancel') %></button>
+                <button class="btn btn-primary" onclick="addGenerator()" style="background: #ffffff !important; color: #090a0c !important; font-weight: 800; border: none; border-radius: 10px; padding: 10px 22px; display: inline-flex; align-items: center; gap: 6px;">
+                    <%- getTempVoiceSvg('plus', 'width: 16px; height: 16px;') %> <%= t('dash.tv_add_btn') %>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="generators-data" style="display: none;"><%- JSON.stringify(config.generators || []) %></div>
+    <div id="buttons-data" style="display: none;"><%- JSON.stringify(config.buttons || {}) %></div>
+    <div id="channels-data" style="display: none;"><%- JSON.stringify(channels || []) %></div>
+    <div id="categories-data" style="display: none;"><%- JSON.stringify(categories || []) %></div>
+    <%- include('partials/scripts') %>
+    <script>
+        function openModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) modal.style.display = 'flex';
+        }
+
+        function closeModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) modal.style.display = 'none';
+        }
+
+        let generators = JSON.parse(document.getElementById('generators-data').textContent || '[]');
+        let buttonsConfig = JSON.parse(document.getElementById('buttons-data').textContent || '{}');
+        const availableChannels = JSON.parse(document.getElementById('channels-data').textContent || '[]');
+        const availableCategories = JSON.parse(document.getElementById('categories-data').textContent || '[]');
+
+        document.querySelectorAll('.tv-nav-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                const target = tab.dataset.target;
+                document.querySelectorAll('.tv-nav-tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-panel-premium').forEach(p => p.classList.remove('active'));
+                tab.classList.add('active');
+                const panel = document.getElementById(`panel-${target}`);
+                if (panel) panel.classList.add('active');
+            });
+        });
+
+        const embedBar = document.getElementById('embed_sidebar');
+        if (embedBar) embedBar.style.background = '#ffffff';
+
+        const titleInput = document.getElementById('panel_title');
+        const descInput = document.getElementById('panel_description');
+        const imgInput = document.getElementById('panel_image');
+
+        const updateSaveBar = () => {
+            document.getElementById('saveBar')?.classList.add('active');
+        };
+
+        if (titleInput) {
+            titleInput.addEventListener('input', () => {
+                document.getElementById('preview_title').textContent = titleInput.value;
+                updateSaveBar();
+            });
+        }
+
+        if (descInput) {
+            descInput.addEventListener('input', () => {
+                document.getElementById('preview_desc').textContent = descInput.value;
+                updateSaveBar();
+            });
+        }
+
+        if (imgInput) {
+            imgInput.addEventListener('input', () => {
+                const previewImg = document.getElementById('preview_img');
+                const container = document.getElementById('preview_img_container');
+                if (imgInput.value.trim()) {
+                    previewImg.src = imgInput.value;
+                    container.style.display = 'block';
+                } else {
+                    container.style.display = 'none';
+                }
+                updateSaveBar();
+            });
+        }
+
+        function toggleButtonConfig(key, element) {
+            if (!buttonsConfig[key]) {
+                buttonsConfig[key] = { enabled: false, label: key, showText: true };
+            }
+            buttonsConfig[key].enabled = !buttonsConfig[key].enabled;
+            if (buttonsConfig[key].enabled) {
+                element.classList.add('active');
+            } else {
+                element.classList.remove('active');
+            }
+            updateSaveBar();
+        }
+
+        function renderGeneratorsTable() {
+            const tbody = document.querySelector('table tbody');
+            if (generators.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="4" style="text-align: center; padding: 50px 20px;">
+                            <div style="color: var(--text-dim);">
+                                <div style="display: flex; justify-content: center; margin-bottom: 14px; opacity: 0.35;">
+                                    <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="svg-icon">
+                                        <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"></path>
+                                        <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                                        <line x1="12" y1="19" x2="12" y2="22"></line>
+                                    </svg>
+                                </div>
+                                <p style="font-size: 0.95rem; font-weight: 700; color: #ffffff;"><%= t('dash.tv_empty_t') %></p>
+                                <p style="font-size: 0.82rem; margin-top: 6px; color: var(--text-dim);"><%= t('dash.tv_empty_d') %></p>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            tbody.innerHTML = generators.map((gen, index) => {
+                const ch = availableChannels.find(c => c.id === gen.channelId);
+                const cat = availableCategories.find(c => c.id === gen.categoryId);
+                const channelName = ch ? ch.name : gen.channelId;
+                const catName = cat ? cat.name : "<%= t('dash.tv_same_cat') %>";
+                const nameTemplate = gen.nameTemplate || "{user}'s Room";
+                return `
+                    <tr style="transition: background 0.2s ease;">
+                        <td style="padding: 16px 20px;">
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <div class="tv-channel-icon-mini">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon">
+                                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                                    </svg>
+                                </div>
+                                <span style="font-weight: 600; color: #ffffff; font-size: 0.9rem;">${channelName}</span>
+                            </div>
+                        </td>
+                        <td style="padding: 16px 20px; color: var(--text-dim); font-size: 0.86rem; font-weight: 500;">${catName}</td>
+                        <td style="padding: 16px 20px;">
+                            <code class="tv-name-code">${nameTemplate}</code>
+                        </td>
+                        <td style="padding: 16px 20px; text-align: center;">
+                            <button onclick="deleteGenerator('${index}')" class="btn-icon delete-btn hover-bounce" title="<%= t('dash.tv_del_ch_tt') %>" style="width: 34px; height: 34px; border-radius: 8px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border); color: var(--text-dim); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: all 0.2s ease;">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="svg-icon">
+                                    <polyline points="3 6 5 6 21 6"></polyline>
+                                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                </svg>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function addGenerator() {
+            const channelId = document.getElementById('new_channel_id').value;
+            const categoryId = document.getElementById('new_category_id').value;
+            const nameTemplate = document.getElementById('new_name_template').value || "{user}'s Room";
+            if (!channelId) {
+                Swal.fire({ icon: 'error', title: "<%= t('dash.cm_err_t') %>", text: "<%= t('dash.tv_err_pick_vc') %>" });
+                return;
+            }
+            if (generators.some(g => g.channelId === channelId)) {
+                Swal.fire({ icon: 'warning', title: "<%= t('dash.tv_warn_t') %>", text: "<%= t('dash.tv_warn_dup') %>" });
+                return;
+            }
+            generators.push({ channelId, categoryId, nameTemplate });
+            renderGeneratorsTable();
+            closeModal('addChannelModal');
+            updateSaveBar();
+        }
+
+        function deleteGenerator(index) {
+            generators.splice(index, 1);
+            renderGeneratorsTable();
+            updateSaveBar();
+        }
+
+        document.querySelector('.discard-btn')?.addEventListener('click', () => {
+            window.location.reload();
+        });
+
+        async function saveAll() {
+            const updates = {
+                generators: generators,
+                buttons: buttonsConfig,
+                panel: {
+                    title: document.getElementById('panel_title').value,
+                    description: document.getElementById('panel_description').value,
+                    image: document.getElementById('panel_image').value,
+                }
+            };
+            try {
+                const res = await fetch('/api/temp-voice/settings', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(updates)
+                });
+                if (res.ok) {
+                    const Toast = Swal.mixin({ toast: true, position: 'top-end', showConfirmButton: false, timer: 2000 });
+                    Toast.fire({ icon: 'success', title: "<%= t('dash.tv_saved_ok') %>" });
+                    document.getElementById('saveBar')?.classList.remove('active');
+                } else {
+                    Swal.fire({ icon: 'error', title: "<%= t('dash.tv_save_fail_t') %>", text: "<%= t('dash.tv_save_fail_d') %>" });
+                }
+            } catch (err) {
+                Swal.fire({ icon: 'error', title: "<%= t('dash.tv_conn_err_t') %>", text: "<%= t('dash.tv_conn_err_d') %>" });
+            }
+        }
+
+        async function sendPanel() {
+            const channelId = document.getElementById('send_channel_id').value;
+            if (!channelId) {
+                Swal.fire({ icon: 'warning', title: "<%= t('dash.tv_warn_t') %>", text: "<%= t('dash.tv_warn_pick_send') %>" });
+                return;
+            }
+            try {
+                const res = await fetch('/api/temp-voice/send-panel', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ channelId })
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    Swal.fire({ icon: 'success', title: "<%= t('dash.tv_sent_t') %>", text: "<%= t('dash.tv_sent_d') %>" });
+                } else {
+                    Swal.fire({ icon: 'error', title: "<%= t('dash.tv_send_fail_t') %>", text: data.error || "<%= t('dash.tv_send_err_d') %>" });
+                }
+            } catch (err) {
+                Swal.fire({ icon: 'error', title: "<%= t('dash.cm_err_t') %>", text: "<%= t('dash.tv_send_conn_d') %>" });
+            }
+        }
+    </script>
+    <%- include('partials/command-palette') %>
+    <%- include('partials/notification-center') %>
+    <%- include('partials/scripts') %>
+</body>
+</html>

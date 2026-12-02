@@ -1,0 +1,1867 @@
+<!DOCTYPE html>
+<html lang="<%= typeof lang !== 'undefined' ? lang : 'ar' %>" dir="<%= typeof dir !== 'undefined' ? dir : 'rtl' %>">
+<%- include('partials/head', { title: t('dash.prt_head') }) %>
+<style>
+    .protection-header {
+        margin-bottom: 28px;
+        width: 100%;
+        max-width: 100%;
+        box-sizing: border-box;
+    }
+    
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 16px;
+        margin-bottom: 24px;
+        width: 100%;
+        box-sizing: border-box;
+    }
+    
+    .stat-card {
+        background: var(--bg-surface-elevated);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 20px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        transition: border-color 0.2s ease, transform 0.15s ease;
+    }
+    
+    .stat-card:hover {
+        border-color: rgba(255, 255, 255, 0.15);
+        transform: translateY(-2px);
+    }
+    
+    .stat-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #ffffff;
+        flex-shrink: 0;
+    }
+    
+    .stat-info {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+    
+    .stat-value {
+        font-size: 1.4rem;
+        font-weight: 700;
+        color: #ffffff;
+        font-family: var(--font-jakarta), 'Cairo', sans-serif;
+    }
+    
+    .stat-label {
+        font-size: 0.82rem;
+        color: var(--text-dim);
+        font-weight: 600;
+    }
+    
+    .log-badge {
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-weight: 700;
+        font-size: 0.8rem;
+        display: inline-block;
+    }
+    .log-badge-red {
+        background: rgba(231, 76, 60, 0.15);
+        color: #e74c3c;
+    }
+    .log-badge-yellow {
+        background: rgba(241, 196, 15, 0.15);
+        color: #f1c40f;
+    }
+    
+    .prot-nav-wrapper {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 24px;
+        flex-wrap: wrap;
+    }
+    
+    .prot-tabs {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(255, 255, 255, 0.02);
+        padding: 4px;
+        border: 1px solid var(--border);
+        border-radius: 9999px;
+    }
+    
+    .prot-tab-btn {
+        background: transparent;
+        border: none;
+        color: var(--text-dim);
+        padding: 8px 20px;
+        border-radius: 9999px;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 0.88rem;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    .prot-tab-btn:hover {
+        color: var(--text-primary);
+    }
+    
+    .prot-tab-btn.active {
+        background: #ffffff;
+        color: #090a0c;
+    }
+
+    .prot-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .btn-action {
+        background: var(--bg-surface-elevated);
+        border: 1px solid var(--border);
+        color: var(--text-primary);
+        padding: 8px 16px;
+        border-radius: 10px;
+        font-size: 0.85rem;
+        font-weight: 600;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.2s ease;
+    }
+
+    .btn-action:hover {
+        background: rgba(255, 255, 255, 0.08);
+        border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .btn-action.success {
+        background: rgba(46, 204, 113, 0.15);
+        border-color: rgba(46, 204, 113, 0.3);
+        color: #2ecc71;
+    }
+
+    .btn-action.success:hover {
+        background: rgba(46, 204, 113, 0.25);
+    }
+
+    .btn-action.danger {
+        background: rgba(231, 76, 60, 0.15);
+        border-color: rgba(231, 76, 60, 0.3);
+        color: #e74c3c;
+    }
+
+    .btn-action.danger:hover {
+        background: rgba(231, 76, 60, 0.25);
+    }
+
+    .shields-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+        gap: 16px;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    @media (max-width: 680px) {
+        .shields-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .shield-card {
+        background: var(--bg-surface-elevated);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 18px 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        transition: border-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .shield-card:hover {
+        border-color: rgba(255, 255, 255, 0.15);
+    }
+
+    .shield-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .shield-title-block {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .shield-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #ffffff;
+        font-size: 1.1rem;
+        flex-shrink: 0;
+    }
+
+    .shield-name {
+        font-weight: 700;
+        font-size: 0.95rem;
+        color: var(--text-primary);
+    }
+
+    .shield-config-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-top: 12px;
+        border-top: 1px solid rgba(255, 255, 255, 0.05);
+        font-size: 0.82rem;
+    }
+
+    .config-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .config-input {
+        background: #15161a;
+        border: 1px solid var(--border);
+        color: #ffffff;
+        padding: 5px 10px;
+        border-radius: 8px;
+        font-size: 0.82rem;
+        font-family: inherit;
+        outline: none;
+        width: 60px;
+        text-align: center;
+    }
+
+    .config-select {
+        appearance: none;
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        background-color: #15161a;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='rgba(255,255,255,0.6)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: left 10px center;
+        border: 1px solid var(--border);
+        color: #ffffff;
+        padding: 5px 28px 5px 12px;
+        border-radius: 8px;
+        font-size: 0.82rem;
+        font-family: inherit;
+        outline: none;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .config-select:hover {
+        border-color: rgba(255, 255, 255, 0.25);
+        background-color: #191a20;
+    }
+
+    .config-select:focus {
+        border-color: #ffffff;
+        box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.08);
+    }
+
+    .config-select option,
+    select.form-control option {
+        background-color: #15161a !important;
+        color: #ffffff !important;
+        padding: 8px 12px;
+    }
+
+    .log-switch {
+        position: relative;
+        display: inline-block;
+        width: 42px;
+        height: 24px;
+        flex-shrink: 0;
+    }
+
+    .log-switch input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+
+    .log-slider {
+        position: absolute;
+        cursor: pointer;
+        inset: 0;
+        background-color: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        transition: 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        border-radius: 9999px;
+    }
+
+    .log-slider:before {
+        position: absolute;
+        content: "";
+        height: 16px;
+        width: 16px;
+        left: 3px;
+        bottom: 3px;
+        background-color: #ffffff;
+        transition: 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        border-radius: 50%;
+    }
+
+    .log-switch input:checked + .log-slider {
+        background-color: #2ecc71;
+        border-color: #2ecc71;
+    }
+
+    .log-switch input:checked + .log-slider:before {
+        transform: translateX(18px);
+        background-color: #ffffff;
+    }
+
+    .custom-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        background: var(--bg-surface-elevated);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        overflow: hidden;
+    }
+
+    .custom-table th,
+    .custom-table td {
+        padding: 14px 18px;
+        text-align: right;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        font-size: 0.88rem;
+    }
+
+    .custom-table th {
+        background: rgba(255, 255, 255, 0.02);
+        color: var(--text-dim);
+        font-weight: 600;
+    }
+
+    .custom-table tr:last-child td {
+        border-bottom: none;
+    }
+
+    .modal-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.7);
+        backdrop-filter: blur(8px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+        padding: 16px;
+    }
+
+    .modal-overlay.active {
+        display: flex;
+    }
+
+    .modal-card {
+        background: #121318;
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        width: 100%;
+        max-width: 480px;
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+    }
+
+    .modal-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .modal-title {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: #ffffff;
+    }
+
+    .form-group {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .form-label {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--text-dim);
+    }
+
+    .form-control {
+        background: #181920;
+        border: 1px solid var(--border);
+        color: #ffffff;
+        padding: 10px 14px;
+        border-radius: 10px;
+        font-size: 0.9rem;
+        font-family: inherit;
+        outline: none;
+        transition: all 0.2s ease;
+    }
+
+    select.form-control {
+        appearance: none;
+        -webkit-appearance: none;
+        -moz-appearance: none;
+        background-color: #181920;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='rgba(255,255,255,0.6)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: left 14px center;
+        padding-left: 36px !important;
+        cursor: pointer;
+    }
+
+    .form-control:hover,
+    select.form-control:hover {
+        border-color: rgba(255, 255, 255, 0.25);
+        background-color: #1c1d26;
+    }
+
+    .form-control:focus,
+    select.form-control:focus {
+        border-color: #ffffff;
+        box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.08);
+    }
+    .is-hidden {
+        display: none !important;
+    }
+    .logs-empty-card {
+        text-align: center;
+        padding: 40px;
+        background: var(--bg-surface-elevated);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        color: var(--text-dim);
+    }
+    .antiraid-card {
+        background: var(--bg-surface-elevated);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+    .ar-row {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    .ar-label {
+        font-size: 0.88rem;
+        font-weight: 600;
+        color: var(--text-dim);
+    }
+    .ar-explainer {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 14px 18px;
+        font-size: 0.88rem;
+        color: var(--text-primary);
+        line-height: 1.5;
+    }
+    .ar-explainer span {
+        color: #ec4899;
+        font-weight: 700;
+    }
+    .ar-counter-btn {
+        background: #181920;
+        border: 1px solid var(--border);
+        color: #ffffff;
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .ar-counter-btn:hover {
+        background: rgba(255, 255, 255, 0.1);
+    }
+    
+    .blood-swal-popup {
+        background: #121318 !important;
+        border: 1px solid var(--border) !important;
+        border-radius: 20px !important;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7) !important;
+        color: #ffffff !important;
+        font-family: var(--font-jakarta), 'Cairo', sans-serif !important;
+    }
+    .blood-swal-popup .swal2-title {
+        color: #ffffff !important;
+        font-size: 1.25rem !important;
+        font-weight: 700 !important;
+    }
+    .blood-swal-popup .swal2-html-container {
+        color: var(--text-dim) !important;
+        font-size: 0.92rem !important;
+    }
+
+    .tag-input-box {
+        position: relative;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        background: #111216;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 12px;
+        min-height: 46px;
+        cursor: text;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .tag-input-box.is-focused {
+        border-color: #3b82f6;
+        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+    }
+    .tag-pills-list {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+    }
+    .tag-pill-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 8px;
+        padding: 4px 10px;
+        font-size: 0.82rem;
+        color: #ffffff;
+        font-weight: 600;
+        user-select: none;
+        animation: fadeIn 0.15s ease;
+    }
+    .tag-pill-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        display: inline-block;
+        flex-shrink: 0;
+    }
+    .tag-pill-avatar {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        object-fit: cover;
+        flex-shrink: 0;
+    }
+    .tag-pill-remove {
+        background: none;
+        border: none;
+        color: rgba(255, 255, 255, 0.5);
+        cursor: pointer;
+        font-size: 0.8rem;
+        padding: 0 2px;
+        margin-left: 2px;
+        line-height: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: color 0.15s ease;
+    }
+    .tag-pill-remove:hover {
+        color: #ef4444;
+    }
+    .tag-input-field {
+        flex: 1;
+        min-width: 140px;
+        background: transparent;
+        border: none;
+        outline: none;
+        color: #ffffff;
+        font-size: 0.88rem;
+        font-family: inherit;
+        padding: 4px 0;
+    }
+    .tag-input-field::placeholder {
+        color: rgba(255, 255, 255, 0.3);
+    }
+    .tag-input-controls {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-right: auto;
+        color: rgba(255, 255, 255, 0.4);
+    }
+    .tag-clear-all-btn {
+        background: none;
+        border: none;
+        color: rgba(255, 255, 255, 0.4);
+        cursor: pointer;
+        font-size: 0.85rem;
+        padding: 2px 4px;
+        transition: color 0.15s ease;
+    }
+    .tag-clear-all-btn:hover {
+        color: #ef4444;
+    }
+    .tag-dropdown-menu {
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 0;
+        right: 0;
+        background: #16181d;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 12px;
+        max-height: 220px;
+        overflow-y: auto;
+        z-index: 9999;
+        box-shadow: 0 16px 40px rgba(0,0,0,0.8);
+        padding: 6px;
+    }
+    .tag-dropdown-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 12px;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: background 0.15s ease;
+        font-size: 0.88rem;
+        color: #ffffff;
+    }
+    .tag-dropdown-item:hover {
+        background: rgba(255, 255, 255, 0.08);
+    }
+    .tag-dropdown-empty {
+        padding: 12px;
+        text-align: center;
+        color: rgba(255, 255, 255, 0.4);
+        font-size: 0.85rem;
+    }
+</style>
+
+<body>
+    <div class="app-container">
+        <%- include('partials/sidebar', { active: 'protection' }) %>
+        <div class="main-wrapper">
+            <%- include('partials/topbar', { title: t('dash.prt_topbar') }) %>
+            <div class="content-area">
+                
+                <div class="protection-header fade-in">
+                    <p class="page-eyebrow">Anti-Nuke & Firewall Security System</p>
+                    <h1 style="font-family: var(--font-jakarta), 'Cairo', sans-serif;"><%= t('dash.prt_title') %></h1>
+                    <p class="page-subtitle"><%= t('dash.prt_subtitle') %></p>
+                </div>
+
+                <%- include('partials/iconsax-helper') %>
+
+                <div class="stats-grid fade-in">
+                    <%
+                        const activeCount = Object.values(enableMap).filter(Boolean).length;
+                        const totalOptions = protectionOptions.filter(o => o.value !== 'full-protection').length;
+                    %>
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <%- getIconsaxHelper('shield-tick', 'width: 24px; height: 24px;') %>
+                        </div>
+                        <div class="stat-info">
+                            <span class="stat-value en-num" id="statActiveShields"><%= activeCount %> / <%= totalOptions %></span>
+                            <span class="stat-label"><%= t('dash.prt_stat_shields') %></span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <%- getIconsaxHelper('user-tick', 'width: 24px; height: 24px;') %>
+                        </div>
+                        <div class="stat-info">
+                            <span class="stat-value en-num" id="statWhitelistCount"><%= whitelistEntries.length %></span>
+                            <span class="stat-label"><%= t('dash.prt_stat_wl') %></span>
+                        </div>
+                    </div>
+
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <%- getIconsaxHelper('security-time', 'width: 24px; height: 24px;') %>
+                        </div>
+                        <div class="stat-info">
+                            <span class="stat-value en-num" id="statLogsCount"><%= firewallLogs.length %></span>
+                            <span class="stat-label"><%= t('dash.prt_stat_logs') %></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="prot-nav-wrapper fade-in">
+                    <div class="prot-tabs">
+                        <button type="button" class="prot-tab-btn active" onclick="switchTab('shields', this)">
+                            <%- getIconsaxHelper('shield-security', 'width: 18px; height: 18px;') %>
+                            <span><%= t('dash.prt_tab_shields') %></span>
+                        </button>
+                        <button type="button" class="prot-tab-btn" onclick="switchTab('whitelist', this)">
+                            <%- getIconsaxHelper('profile-2user', 'width: 18px; height: 18px;') %>
+                            <span><%= t('dash.prt_tab_wl') %> (<span id="tabWhitelistBadge"><%= whitelistEntries.length %></span>)</span>
+                        </button>
+                        <button type="button" class="prot-tab-btn" onclick="switchTab('logs', this)">
+                            <%- getIconsaxHelper('document-text', 'width: 18px; height: 18px;') %>
+                            <span><%= t('dash.prt_tab_logs') %></span>
+                            <span style="display: inline-flex; align-items: center; gap: 4px; font-size: 0.72rem; background: rgba(46, 204, 113, 0.15); color: #2ecc71; padding: 2px 6px; border-radius: 6px; font-weight: 600; margin-right: 4px;">
+                                <span style="width: 6px; height: 6px; border-radius: 50%; background: #2ecc71; box-shadow: 0 0 6px #2ecc71;"></span> <%= t('dash.prt_live') %>
+                            </span>
+                        </button>
+                        <button type="button" class="prot-tab-btn" onclick="switchTab('antiraid', this)">
+                            <%- getIconsaxHelper('radar', 'width: 18px; height: 18px;') %>
+                            <span><%= t('dash.prt_tab_ar') %></span>
+                        </button>
+                    </div>
+
+                    <div class="prot-actions">
+                        <button type="button" class="btn-action success" onclick="toggleAllProtections(true)">
+                            <%- getIconsaxHelper('tick-circle', 'width: 18px; height: 18px;') %>
+                            <span><%= t('dash.prt_en_all') %></span>
+                        </button>
+                        <button type="button" class="btn-action danger" onclick="toggleAllProtections(false)">
+                            <%- getIconsaxHelper('close-circle', 'width: 18px; height: 18px;') %>
+                            <span><%= t('dash.prt_dis_all') %></span>
+                        </button>
+                        <button type="button" class="btn-action" onclick="openWhitelistModal()">
+                            <%- getIconsaxHelper('add-circle', 'width: 18px; height: 18px;') %>
+                            <span><%= t('dash.prt_add_wl') %></span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="tab-shields" class="tab-content fade-in active">
+                    <div class="shields-grid">
+                        <% 
+                            const protectionIconMap = {
+                                'protection-banning': 'logout-1',
+                                'protection-kicking': 'close-circle',
+                                'protection-pruningMembers': 'trash',
+                                'protection-vanityUrl': 'code-1',
+                                'protection-addingBots': 'cpu-charge',
+                                'protection-guild-name': 'document-text-1',
+                                'protection-guild-icon': 'gallery',
+                                'protection-guild-banner': 'palette',
+                                'protection-guild-inviteBanner': 'user-add',
+                                'protection-guild-settings': 'setting-2',
+                                'protection-roles-create': 'layer',
+                                'protection-roles-delete': 'trash',
+                                'protection-roles-rename': 'edit',
+                                'protection-channles-create': 'folder',
+                                'protection-channles-delete': 'close-circle',
+                                'protection-channles-rename': 'edit',
+                                'protection-webhooks-create': 'message-add',
+                                'protection-webhooks-delete': 'trash',
+                                'protection-emojis-delete': 'trash',
+                                'protection-emojis-rename': 'edit',
+                                'protection-stickers-create': 'magic-star',
+                                'protection-stickers-delete': 'close-circle',
+                                'protection-anti-phishing': 'lock',
+                                'protection-dangerous-permissions': 'shield-security',
+                                'protection-mass-mention': 'notification-bing',
+                                'protection-invite-delete': 'user-add',
+                                'protection-ghost-ping': 'notification-bing',
+                                'protection-event-create': 'calendar',
+                                'protection-event-delete': 'trash',
+                                'protection-event-update': 'edit'
+                            };
+
+                            for(let opt of protectionOptions) { 
+                                if (opt.value === 'full-protection') continue;
+                                const isEnabled = enableMap[opt.value] === true;
+                                const cfg = punishMap[opt.value] || { limit: 5, action: 'ban' };
+                                const iconKey = protectionIconMap[opt.value] || 'shield-security';
+                        %>
+                            <div class="shield-card">
+                                <div class="shield-top">
+                                    <div class="shield-title-block">
+                                        <div class="shield-icon"><%- getIconsaxHelper(iconKey, 'width: 20px; height: 20px;') %></div>
+                                        <div class="shield-name"><%= opt.label %></div>
+                                    </div>
+                                    <label class="log-switch">
+                                        <input type="checkbox" <%= isEnabled ? 'checked' : '' %> onchange="toggleProtection('<%= opt.value %>', this.checked)">
+                                        <span class="log-slider"></span>
+                                    </label>
+                                </div>
+
+                                <div class="shield-config-row">
+                                    <div class="config-group">
+                                        <span><%= t('dash.prt_limit') %></span>
+                                        <input type="number" min="1" max="50" class="config-input" value="<%= cfg.limit %>" onchange="updatePunishConfig('<%= opt.value %>', this.value, this.parentElement.nextElementSibling.querySelector('select').value)">
+                                    </div>
+
+                                    <div class="config-group">
+                                        <span><%= t('dash.prt_punish') %></span>
+                                        <select class="config-select" onchange="updatePunishConfig('<%= opt.value %>', this.parentElement.previousElementSibling.querySelector('input').value, this.value)">
+                                            <option value="ban" <%= cfg.action === 'ban' ? 'selected' : '' %>><%= t('dash.prt_p_ban') %></option>
+                                            <option value="kick" <%= cfg.action === 'kick' ? 'selected' : '' %>><%= t('dash.prt_p_kick') %></option>
+                                            <option value="removeRoles" <%= cfg.action === 'removeRoles' ? 'selected' : '' %>><%= t('dash.prt_p_strip') %></option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        <% } %>
+                    </div>
+                </div>
+
+                <div id="tab-whitelist" class="tab-content fade-in" style="display: none;">
+                    <div id="whitelistEmptyState" class="<%= whitelistEntries.length === 0 ? '' : 'is-hidden' %>" style="text-align: center; padding: 50px 20px; background: var(--bg-surface-elevated); border: 1px solid var(--border); border-radius: 16px; color: var(--text-dim); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;">
+                        <div style="width: 56px; height: 56px; border-radius: 16px; background: rgba(255,255,255,0.04); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; color: var(--text-dim);">
+                            <%- getIconsaxHelper('profile-2user', 'width: 28px; height: 28px;') %>
+                        </div>
+                        <h3 style="font-size: 1.15rem; font-weight: 700; color: #ffffff; margin: 0;"><%= t('dash.prt_wl_empty_t') %></h3>
+                        <p style="font-size: 0.88rem; color: var(--text-dim); max-width: 480px; margin: 0;"><%= t('dash.prt_wl_empty_d') %></p>
+                        <button type="button" class="btn-action success" onclick="openWhitelistModal()" style="margin-top: 10px;">
+                            <%- getIconsaxHelper('add-circle', 'width: 18px; height: 18px;') %>
+                            <span><%= t('dash.prt_wl_add_btn') %></span>
+                        </button>
+                    </div>
+
+                    <div id="whitelistTableContainer" class="<%= whitelistEntries.length === 0 ? 'is-hidden' : '' %>">
+                        <table class="custom-table">
+                            <thead>
+                                <tr>
+                                    <th><%= t('dash.prt_wl_col_type') %></th>
+                                    <th><%= t('dash.prt_wl_col_id') %></th>
+                                    <th><%= t('dash.prt_wl_col_scope') %></th>
+                                    <th><%= t('dash.prt_wl_col_act') %></th>
+                                </tr>
+                            </thead>
+                            <tbody id="whitelistTableBody">
+                                <% for(let entry of whitelistEntries) { %>
+                                    <tr>
+                                        <td>
+                                            <span style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08); padding: 5px 12px; border-radius: 8px; font-weight: 600; font-size: 0.82rem; display: inline-flex; align-items: center; gap: 6px; color: #ffffff;">
+                                                <% if (entry.entity_type === 'user') { %>
+                                                    <%- getIconsaxHelper('profile-2user', 'width: 16px; height: 16px; color: #60a5fa;') %>
+                                                    <span><%= t('dash.prt_wl_user') %></span>
+                                                <% } else { %>
+                                                    <%- getIconsaxHelper('shield-security', 'width: 16px; height: 16px; color: #f59e0b;') %>
+                                                    <span><%= t('dash.prt_wl_role') %></span>
+                                                <% } %>
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <% if (entry.entity_type === 'role') { %>
+                                                <% 
+                                                    const roleBg = (entry.color && entry.color !== '#000000') ? entry.color : '#99aab5';
+                                                    const roleDotHtml = `<span style="width: 10px; height: 10px; border-radius: 50%; display: inline-block; background: ${roleBg};"></span>`;
+                                                %>
+                                                <div style="display: flex; align-items: center; gap: 8px;">
+                                                    <%- roleDotHtml %>
+                                                    <strong style="color: #ffffff; font-size: 0.9rem;"><%= entry.name || entry.entity_id %></strong>
+                                                    <span class="en-num" style="font-size: 0.78rem; color: var(--text-dim);">(<%= entry.entity_id %>)</span>
+                                                </div>
+                                            <% } else { %>
+                                                <% const avatarSrc = entry.avatar || 'https://cdn.discordapp.com/embed/avatars/0.png'; %>
+                                                <div style="display: flex; align-items: center; gap: 10px;">
+                                                    <img src="<%= avatarSrc %>" style="width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.15); object-fit: cover;" alt="Avatar" onerror="this.src='https://cdn.discordapp.com/embed/avatars/0.png'">
+                                                    <div style="display: flex; flex-direction: column; gap: 2px;">
+                                                        <strong style="color: #ffffff; font-size: 0.9rem;"><%= entry.name || entry.entity_id %></strong>
+                                                        <span class="en-num" style="font-size: 0.75rem; color: var(--text-dim);"><%= entry.entity_id %></span>
+                                                    </div>
+                                                </div>
+                                            <% } %>
+                                        </td>
+                                        <td>
+                                            <span style="color: #2ecc71; font-weight: 600;">
+                                                <%= entry.protection_type === 'all' ? 'Full Protection' : entry.protection_type %>
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <button type="button" class="btn-action danger" style="padding: 4px 10px; font-size: 0.8rem;" onclick="deleteWhitelist('<%= entry._id %>', this)">
+                                                <%= t('dash.ar_delete') %>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                <% } %>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="tab-logs" class="tab-content fade-in" style="display: none;">
+                    <div id="logsEmptyState" class="logs-empty-card <%= firewallLogs.length === 0 ? '' : 'is-hidden' %>">
+                        <p style="font-size: 1.1rem; font-weight: 600;"><%= t('dash.prt_logs_empty') %></p>
+                    </div>
+                    <div id="logsTableContainer" class="<%= firewallLogs.length === 0 ? 'is-hidden' : '' %>">
+                        <table class="custom-table">
+                            <thead>
+                                <tr>
+                                    <th><%= t('dash.prt_logs_evt') %></th>
+                                    <th><%= t('dash.prt_logs_tgt') %></th>
+                                    <th><%= t('dash.prt_logs_det') %></th>
+                                    <th><%= t('dash.prt_logs_dt') %></th>
+                                </tr>
+                            </thead>
+                            <tbody id="logsTableBody">
+                                <% for(let log of firewallLogs) { 
+                                    const isRed = log.event_type === 'BAN' || log.event_type === 'KICK';
+                                    const badgeClass = isRed ? 'log-badge-red' : 'log-badge-yellow';
+                                %>
+                                    <tr>
+                                        <td>
+                                            <span class="log-badge <%= badgeClass %>">
+                                                <%= log.event_type %>
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <strong style="color: #ffffff;"><%= log.user_tag %></strong>
+                                            <div class="en-num" style="font-size: 0.75rem; color: var(--text-dim);"><%= log.user_id %></div>
+                                        </td>
+                                        <td style="color: var(--text-primary);"><%= log.details %></td>
+                                        <td class="en-num" style="color: var(--text-dim); font-size: 0.8rem;">
+                                            <%= new Date(log.created_at).toLocaleString('en-US') %>
+                                        </td>
+                                    </tr>
+                                <% } %>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="tab-antiraid" class="tab-content fade-in" style="display: none;">
+                    <div class="antiraid-card">
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 16px;">
+                            <div>
+                                <h2 style="font-size: 1.25rem; font-weight: 700; color: #ffffff; margin: 0;"><%= t('dash.prt_ar_t') %></h2>
+                                <p style="font-size: 0.85rem; color: var(--text-dim); margin: 4px 0 0 0;"><%= t('dash.prt_ar_d') %></p>
+                            </div>
+                            <label class="log-switch">
+                                <input type="checkbox" id="arEnabled" <%= antiRaidConfig.enabled ? 'checked' : '' %>>
+                                <span class="log-slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="ar-row">
+                            <label class="ar-label"><%= t('dash.prt_ar_age') %></label>
+                            <select id="arMaxAccountAge" class="form-control" onchange="updateAntiRaidExplainer()">
+                                <option value="1week" <%= antiRaidConfig.max_account_age === '1week' ? 'selected' : '' %>><%= t('dash.prt_ar_1w') %></option>
+                                <option value="1month" <%= antiRaidConfig.max_account_age === '1month' ? 'selected' : '' %>><%= t('dash.prt_ar_1m') %></option>
+                                <option value="3months" <%= antiRaidConfig.max_account_age === '3months' ? 'selected' : '' %>><%= t('dash.prt_ar_3m') %></option>
+                                <option value="none" <%= antiRaidConfig.max_account_age === 'none' ? 'selected' : '' %>><%= t('dash.prt_ar_none') %></option>
+                            </select>
+                        </div>
+
+                        <div class="ar-row">
+                            <div style="display: flex; justify-content: space-between; align-items: center;">
+                                <label class="ar-label"><%= t('dash.prt_ar_len') %></label>
+                                <span id="arJoinThresholdVal" class="en-num" style="font-weight: 700; color: #ffffff;"><%= antiRaidConfig.join_threshold %></span>
+                            </div>
+                            <input type="range" min="3" max="50" value="<%= antiRaidConfig.join_threshold %>" id="arJoinThreshold" style="width: 100%; accent-color: #6366f1;" oninput="updateAntiRaidExplainer()">
+                        </div>
+
+                        <div class="ar-row">
+                            <label class="ar-label"><%= t('dash.prt_ar_win') %></label>
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <button type="button" class="ar-counter-btn" onclick="adjustWindowSeconds(-1)">-</button>
+                                <input type="number" min="1" max="60" id="arWindowSeconds" class="form-control en-num" value="<%= antiRaidConfig.window_seconds %>" style="width: 80px; text-align: center;" onchange="updateAntiRaidExplainer()">
+                                <button type="button" class="ar-counter-btn" onclick="adjustWindowSeconds(1)">+</button>
+                            </div>
+                        </div>
+
+                        <div class="ar-explainer">
+                            <strong><%= t('dash.prt_ar_how') %></strong>
+                            <span id="arExplainerText"><%= t('dash.prt_js_ar_exp', { threshold: antiRaidConfig.join_threshold, seconds: antiRaidConfig.window_seconds, age: antiRaidConfig.max_account_age === '1week' ? t('dash.prt_ar_1w') : (antiRaidConfig.max_account_age === '1month' ? t('dash.prt_ar_1m') : (antiRaidConfig.max_account_age === 'none' ? t('dash.prt_ar_none') : t('dash.prt_ar_3m'))) }) %></span>
+                        </div>
+
+                        <div class="ar-row">
+                            <label class="ar-label"><%= t('dash.prt_ar_act') %></label>
+                            <select id="arAction" class="form-control">
+                                <option value="none" <%= antiRaidConfig.action === 'none' ? 'selected' : '' %>><%= t('dash.prt_ar_act_none') %></option>
+                                <option value="ban" <%= antiRaidConfig.action === 'ban' ? 'selected' : '' %>><%= t('dash.prt_ar_act_ban') %></option>
+                                <option value="mute" <%= antiRaidConfig.action === 'mute' ? 'selected' : '' %>><%= t('dash.prt_ar_act_mute') %></option>
+                            </select>
+                        </div>
+
+                        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid rgba(255,255,255,0.06); border-bottom: 1px solid rgba(255,255,255,0.06);">
+                            <span class="ar-label" style="color: #ffffff;"><%= t('dash.prt_ar_dis_greet') %></span>
+                            <label class="log-switch">
+                                <input type="checkbox" id="arDisableWelcome" <%= antiRaidConfig.disable_welcome ? 'checked' : '' %>>
+                                <span class="log-slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="ar-row">
+                            <label class="ar-label"><%= t('dash.prt_ar_send_ch') %></label>
+                            <select id="arAlertChannelId" class="form-control">
+                                <option value=""><%= t('dash.prt_ar_pick') %></option>
+                                <% for(let ch of channels) { if(ch.type === 0) { %>
+                                    <option value="<%= ch.id %>" <%= antiRaidConfig.alert_channel_id === ch.id ? 'selected' : '' %>># <%= ch.name %></option>
+                                <% } } %>
+                            </select>
+                        </div>
+
+                        <div class="ar-row">
+                            <label class="ar-label"><%= t('dash.prt_ar_msg_start') %></label>
+                            <textarea id="arStartMessage" class="form-control" rows="3" style="resize: vertical;"><%= antiRaidConfig.start_message %></textarea>
+                        </div>
+
+                        <div class="ar-row">
+                            <label class="ar-label"><%= t('dash.prt_ar_msg_end') %></label>
+                            <textarea id="arEndMessage" class="form-control" rows="3" style="resize: vertical;"><%= antiRaidConfig.end_message %></textarea>
+                        </div>
+
+                        <div style="font-size: 0.8rem; color: var(--text-dim); display: flex; flex-direction: column; gap: 4px;">
+                            <strong><%= t('dash.prt_ar_vars') %></strong>
+                            <div><code style="color: #ec4899;">[usersNames]</code> <%= t('dash.prt_ar_v1') %></div>
+                            <div><code style="color: #ec4899;">[users]</code> <%= t('dash.prt_ar_v2') %></div>
+                            <div><code style="color: #ec4899;">[usersCount]</code> <%= t('dash.prt_ar_v3') %></div>
+                        </div>
+
+                        <button type="button" class="btn-action success" onclick="saveAntiRaidConfig()" style="padding: 12px 24px; font-size: 0.92rem; font-weight: 700; width: fit-content;">
+                            <%- getIconsaxHelper('tick-circle', 'width: 18px; height: 18px;') %>
+                            <span><%= t('dash.prt_ar_save') %></span>
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <div id="whitelistModal" class="modal-overlay">
+        <div class="modal-card">
+            <div class="modal-header">
+                <span class="modal-title"><%= t('dash.prt_wl_m_t') %></span>
+                <button type="button" onclick="closeWhitelistModal()" style="background: none; border: none; color: var(--text-dim); cursor: pointer; font-size: 1.1rem;">✕</button>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label"><%= t('dash.prt_wl_col_type') %></label>
+                <select id="wlEntityType" class="form-control" onchange="handleWlTypeChange()">
+                    <option value="user"><%= t('dash.prt_wl_m_user') %></option>
+                    <option value="role"><%= t('dash.prt_wl_m_role') %></option>
+                </select>
+            </div>
+
+            <div class="form-group" style="position: relative;">
+                <label class="form-label" id="wlInputLabel"><%= t('dash.prt_wl_m_lbl') %></label>
+                
+                <div class="tag-input-box" id="tagInputBox" onclick="focusWlInput(event)">
+                    <div class="tag-pills-list" id="tagPillsList"></div>
+                    <input type="text" id="wlTagInput" class="tag-input-field en-num" placeholder="<%= t('dash.prt_wl_m_ph') %>" autocomplete="off">
+                    <div class="tag-input-controls">
+                        <button type="button" class="tag-clear-all-btn" onclick="clearWlTags(event)" title="<%= t('dash.prt_wl_m_clr') %>">✕</button>
+                        <span style="font-size: 0.7rem;">▼</span>
+                    </div>
+                </div>
+
+                <div id="tagDropdownMenu" class="tag-dropdown-menu is-hidden"></div>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label"><%= t('dash.prt_wl_col_scope') %></label>
+                <select id="wlProtectionType" class="form-control">
+                    <option value="full-protection">Full Protection</option>
+                    <% for(let opt of protectionOptions) { if(opt.value === 'full-protection') continue; %>
+                        <option value="<%= opt.value %>"><%= opt.label %></option>
+                    <% } %>
+                </select>
+            </div>
+
+            <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 15px;">
+                <button type="button" class="btn-action" onclick="closeWhitelistModal()"><%= t('dash.js_cancel') %></button>
+                <button type="button" class="btn-action success" onclick="saveWhitelist()"><%= t('dash.prt_wl_m_save') %></button>
+            </div>
+        </div>
+    </div>
+
+    <script id="serverRolesData" type="application/json"><%- JSON.stringify(roles || []) %></script>
+
+    <script>
+        function switchTab(tabName, btnEl) {
+            document.querySelectorAll('.prot-tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+                tab.style.display = 'none';
+            });
+            
+            const targetBtn = btnEl || (window.event ? window.event.currentTarget : null);
+            if (targetBtn) targetBtn.classList.add('active');
+
+            const targetTab = document.getElementById('tab-' + tabName);
+            if (targetTab) {
+                targetTab.classList.add('active');
+                targetTab.style.display = 'block';
+            }
+        }
+
+        function updateActiveShieldsCount() {
+            const checkboxes = document.querySelectorAll('.shields-grid input[type="checkbox"]');
+            let active = 0;
+            checkboxes.forEach(cb => { if (cb.checked) active++; });
+            const countEl = document.getElementById('statActiveShields');
+            if (countEl) countEl.textContent = `${active} / ${checkboxes.length}`;
+        }
+
+        function updateWhitelistCounts(count) {
+            const statEl = document.getElementById('statWhitelistCount');
+            const badgeEl = document.getElementById('tabWhitelistBadge');
+            if (statEl) statEl.textContent = count;
+            if (badgeEl) badgeEl.textContent = count;
+        }
+
+        async function refreshWhitelistTable() {
+            try {
+                const res = await fetch('/api/protection/whitelist');
+                if (!res.ok) return;
+                const data = await res.json();
+                if (!data.success || !Array.isArray(data.whitelistEntries)) return;
+
+                const entries = data.whitelistEntries;
+                updateWhitelistCounts(entries.length);
+
+                const emptyEl = document.getElementById('whitelistEmptyState');
+                const containerEl = document.getElementById('whitelistTableContainer');
+                const bodyEl = document.getElementById('whitelistTableBody');
+
+                if (entries.length === 0) {
+                    if (emptyEl) { emptyEl.style.display = 'flex'; emptyEl.classList.remove('is-hidden'); }
+                    if (containerEl) containerEl.classList.add('is-hidden');
+                    return;
+                }
+
+                if (emptyEl) { emptyEl.style.display = 'none'; emptyEl.classList.add('is-hidden'); }
+                if (containerEl) containerEl.classList.remove('is-hidden');
+
+                if (bodyEl) {
+                    bodyEl.innerHTML = entries.map(entry => {
+                        const isRole = entry.entity_type === 'role';
+                        const roleColor = entry.color && entry.color !== '#000000' ? entry.color : '#99aab5';
+                        const avatarUrl = entry.avatar || 'https://cdn.discordapp.com/embed/avatars/0.png';
+
+                        const typeBadge = isRole ? `
+                            <span style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08); padding: 5px 12px; border-radius: 8px; font-weight: 600; font-size: 0.82rem; display: inline-flex; align-items: center; gap: 6px; color: #ffffff;">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                                <span><%= t('dash.prt_wl_role') %></span>
+                            </span>
+                        ` : `
+                            <span style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08); padding: 5px 12px; border-radius: 8px; font-weight: 600; font-size: 0.82rem; display: inline-flex; align-items: center; gap: 6px; color: #ffffff;">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                                <span><%= t('dash.prt_wl_user') %></span>
+                            </span>
+                        `;
+
+                        const entityDisplay = isRole ? `
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <span style="background: ${roleColor}; width: 10px; height: 10px; border-radius: 50%; display: inline-block;"></span>
+                                <strong style="color: #ffffff; font-size: 0.9rem;">${escapeHtml(entry.name || entry.entity_id)}</strong>
+                                <span class="en-num" style="font-size: 0.78rem; color: var(--text-dim);">(${escapeHtml(entry.entity_id)})</span>
+                            </div>
+                        ` : `
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <img src="${avatarUrl}" style="width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.15); object-fit: cover;" alt="Avatar" onerror="this.src='https://cdn.discordapp.com/embed/avatars/0.png'">
+                                <div style="display: flex; flex-direction: column; gap: 2px;">
+                                    <strong style="color: #ffffff; font-size: 0.9rem;">${escapeHtml(entry.name || entry.entity_id)}</strong>
+                                    <span class="en-num" style="font-size: 0.75rem; color: var(--text-dim);">${escapeHtml(entry.entity_id)}</span>
+                                </div>
+                            </div>
+                        `;
+
+                        return `
+                            <tr>
+                                <td>${typeBadge}</td>
+                                <td>${entityDisplay}</td>
+                                <td>
+                                    <span style="color: #2ecc71; font-weight: 600;">
+                                        ${entry.protection_type === 'all' ? 'Full Protection' : escapeHtml(entry.protection_type)}
+                                    </span>
+                                </td>
+                                <td>
+                                    <button type="button" class="btn-action danger" style="padding: 4px 10px; font-size: 0.8rem;" onclick="deleteWhitelist('${entry._id}', this)">
+                                        <%= t('dash.ar_delete') %>
+                                    </button>
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+            } catch (e) {
+                console.error('Error refreshing whitelist:', e);
+            }
+        }
+
+        async function toggleProtection(protectionType, enabled) {
+            updateActiveShieldsCount();
+            try {
+                const res = await fetch('/api/protection/toggle', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ protectionType, enabled })
+                });
+                if(!res.ok) throw new Error();
+                
+                Swal.fire({
+                    toast: true,
+                    backdrop: false,
+                    position: 'top-end',
+                    icon: 'success',
+                    title: enabled ? "<%= t('dash.prt_js_on') %>" : "<%= t('dash.prt_js_off') %>",
+                    showConfirmButton: false,
+                    timer: 2000,
+                    background: '#121318',
+                    color: '#ffffff'
+                });
+            } catch (e) {
+                const cb = document.querySelector(`.shields-grid input[onchange*="${protectionType}"]`);
+                if (cb) cb.checked = !enabled;
+                updateActiveShieldsCount();
+
+                Swal.fire({
+                    toast: true,
+                    backdrop: false,
+                    position: 'top-end',
+                    icon: 'error',
+                    title: "<%= t('dash.prt_js_fail') %>",
+                    showConfirmButton: false,
+                    timer: 3000,
+                    background: '#121318',
+                    color: '#ffffff'
+                });
+            }
+        }
+
+        async function toggleAllProtections(enabled) {
+            const titleText = enabled ? "<%= t('dash.prt_js_en_all_t') %>" : "<%= t('dash.prt_js_dis_all_t') %>";
+            const msgText = enabled ? "<%= t('dash.prt_js_en_all_m') %>" : "<%= t('dash.prt_js_dis_all_m') %>";
+
+            const result = await Swal.fire({
+                title: titleText,
+                text: msgText,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: enabled ? "<%= t('dash.prt_js_en_all_btn') %>" : "<%= t('dash.prt_js_dis_all_btn') %>",
+                cancelButtonText: "<%= t('dash.js_cancel') %>",
+                background: '#121318',
+                color: '#ffffff',
+                confirmButtonColor: enabled ? '#2ecc71' : '#e74c3c',
+                cancelButtonColor: 'rgba(255, 255, 255, 0.08)',
+                customClass: {
+                    popup: 'blood-swal-popup'
+                }
+            });
+
+            if (!result.isConfirmed) return;
+
+            const checkboxes = document.querySelectorAll('.shields-grid input[type="checkbox"]');
+            checkboxes.forEach(cb => cb.checked = enabled);
+            updateActiveShieldsCount();
+
+            try {
+                const res = await fetch('/api/protection/toggle-all', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ enabled })
+                });
+                if(res.ok) {
+                    Swal.fire({
+                        toast: true,
+                        backdrop: false,
+                        position: 'top-end',
+                        icon: 'success',
+                        title: enabled ? "<%= t('dash.prt_js_en_all_ok') %>" : "<%= t('dash.prt_js_dis_all_ok') %>",
+                        showConfirmButton: false,
+                        timer: 3000,
+                        background: '#121318',
+                        color: '#ffffff'
+                    });
+                } else {
+                    throw new Error();
+                }
+            } catch (e) {
+                Swal.fire({
+                    toast: true,
+                    backdrop: false,
+                    position: 'top-end',
+                    icon: 'error',
+                    title: "<%= t('dash.prt_js_edit_err') %>",
+                    showConfirmButton: false,
+                    timer: 3000,
+                    background: '#121318',
+                    color: '#ffffff'
+                });
+            }
+        }
+
+        async function updatePunishConfig(protectionType, limit, action) {
+            try {
+                await fetch('/api/protection/punish-config', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ protectionType, limit, action })
+                });
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        const serverRoles = JSON.parse(document.getElementById('serverRolesData')?.textContent || '[]');
+        let selectedWlItems = [];
+        let lookupDebounceTimer = null;
+
+        function openWhitelistModal() {
+            document.getElementById('whitelistModal').classList.add('active');
+            selectedWlItems = [];
+            renderWlTags();
+            handleWlTypeChange();
+            if (typeof window.initCustomSelects === 'function') {
+                setTimeout(() => window.initCustomSelects(), 50);
+            }
+        }
+
+        function closeWhitelistModal() {
+            document.getElementById('whitelistModal').classList.remove('active');
+            hideTagDropdown();
+        }
+
+        function handleWlTypeChange() {
+            const type = document.getElementById('wlEntityType').value;
+            const labelEl = document.getElementById('wlInputLabel');
+            const inputEl = document.getElementById('wlTagInput');
+
+            selectedWlItems = [];
+            renderWlTags();
+
+            if (type === 'role') {
+                if (labelEl) labelEl.textContent = "<%= t('dash.prt_js_roles_lbl') %>";
+                if (inputEl) inputEl.placeholder = "<%= t('dash.prt_js_roles_ph') %>";
+            } else {
+                if (labelEl) labelEl.textContent = "<%= t('dash.prt_wl_m_lbl') %>";
+                if (inputEl) inputEl.placeholder = "<%= t('dash.prt_wl_m_ph') %>";
+            }
+        }
+
+        function focusWlInput(e) {
+            const inputEl = document.getElementById('wlTagInput');
+            const boxEl = document.getElementById('tagInputBox');
+            if (inputEl) inputEl.focus();
+            if (boxEl) boxEl.classList.add('is-focused');
+            showTagDropdown();
+        }
+
+        window.userLookupCache = {};
+
+        function selectRoleItem(roleId, e) {
+            if (e) e.stopPropagation();
+            const role = serverRoles.find(r => r.id === roleId);
+            if (!role) return;
+            addWlItem(role.id, role.name, 'role', role.color || '#99aab5', null);
+        }
+
+        function selectUserItem(userId, e) {
+            if (e) e.stopPropagation();
+            const cached = window.userLookupCache[userId];
+            const name = cached ? (cached.displayName || cached.globalName || cached.name || userId) : userId;
+            const avatar = cached ? cached.avatar : null;
+            addWlItem(userId, name, 'user', null, avatar);
+        }
+
+        function showTagDropdown() {
+            const type = document.getElementById('wlEntityType').value;
+            const inputVal = (document.getElementById('wlTagInput').value || '').trim().toLowerCase();
+            const dropdownEl = document.getElementById('tagDropdownMenu');
+            if (!dropdownEl) return;
+
+            dropdownEl.innerHTML = '';
+            dropdownEl.classList.remove('is-hidden');
+
+            if (type === 'role') {
+                const availableRoles = serverRoles.filter(r => 
+                    r.name !== '@everyone' && 
+                    !selectedWlItems.some(item => item.id === r.id) &&
+                    r.name.toLowerCase().includes(inputVal)
+                );
+
+                if (availableRoles.length === 0) {
+                    dropdownEl.innerHTML = `<div class="tag-dropdown-empty"><%= t('dash.prt_js_no_roles') %></div>`;
+                    return;
+                }
+
+                dropdownEl.innerHTML = availableRoles.map(r => `
+                    <div class="tag-dropdown-item" onclick="selectRoleItem('${r.id}', event)">
+                        <span class="tag-pill-dot" style="background: ${r.color && r.color !== '#000000' ? r.color : '#99aab5'};"></span>
+                        <span style="font-weight: 600;">${escapeHtml(r.name)}</span>
+                    </div>
+                `).join('');
+            } else {
+                if (!inputVal) {
+                    dropdownEl.innerHTML = `<div class="tag-dropdown-empty"><%= t('dash.prt_js_enter_id') %></div>`;
+                    return;
+                }
+
+                if (/^\d{17,19}$/.test(inputVal)) {
+                    if (selectedWlItems.some(item => item.id === inputVal)) {
+                        dropdownEl.innerHTML = `<div class="tag-dropdown-empty"><%= t('dash.prt_js_dup_user') %></div>`;
+                        return;
+                    }
+
+                    dropdownEl.innerHTML = `
+                        <div class="tag-dropdown-empty" style="display: flex; align-items: center; justify-content: center; gap: 8px;">
+                            <span><%= t('dash.prt_js_searching') %></span>
+                        </div>
+                    `;
+
+                    if (lookupDebounceTimer) clearTimeout(lookupDebounceTimer);
+                    lookupDebounceTimer = setTimeout(async () => {
+                        try {
+                            const res = await fetch(`/api/lookup/${inputVal}`);
+                            const currentVal = (document.getElementById('wlTagInput')?.value || '').trim();
+                            if (currentVal !== inputVal) return;
+
+                            if (res.ok) {
+                                const data = await res.json();
+                                window.userLookupCache[data.id] = data;
+                                const displayName = data.displayName || data.globalName || data.name || inputVal;
+                                const userTag = data.name ? `@${data.name}` : inputVal;
+                                const avatarUrl = data.avatar || 'https://cdn.discordapp.com/embed/avatars/0.png';
+
+                                dropdownEl.innerHTML = `
+                                    <div class="tag-dropdown-item" onclick="selectUserItem('${data.id}', event)" style="padding: 10px 12px; gap: 12px;">
+                                        <img src="${avatarUrl}" class="tag-pill-avatar" style="width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.12);" alt="Avatar">
+                                        <div style="display: flex; flex-direction: column; gap: 2px;">
+                                            <span style="font-weight: 700; color: #ffffff; font-size: 0.9rem;">${escapeHtml(displayName)}</span>
+                                            <span style="font-size: 0.75rem; color: var(--text-dim);">${escapeHtml(userTag)}</span>
+                                        </div>
+                                    </div>
+                                `;
+                            } else {
+                                dropdownEl.innerHTML = `
+                                    <div class="tag-dropdown-item" onclick="selectUserItem('${inputVal}', event)">
+                                        <img src="https://cdn.discordapp.com/embed/avatars/0.png" class="tag-pill-avatar" style="width: 24px; height: 24px;" alt="User">
+                                        <span><%= t('dash.prt_js_add_uid') %> <strong>${inputVal}</strong></span>
+                                    </div>
+                                `;
+                            }
+                        } catch (err) {
+                            dropdownEl.innerHTML = `
+                                <div class="tag-dropdown-item" onclick="selectUserItem('${inputVal}', event)">
+                                    <img src="https://cdn.discordapp.com/embed/avatars/0.png" class="tag-pill-avatar" style="width: 24px; height: 24px;" alt="User">
+                                    <span><%= t('dash.prt_js_add_uid') %> <strong>${inputVal}</strong></span>
+                                </div>
+                            `;
+                        }
+                    }, 200);
+                } else {
+                    dropdownEl.innerHTML = `<div class="tag-dropdown-empty"><%= t('dash.prt_js_id_len') %></div>`;
+                }
+            }
+        }
+
+        function hideTagDropdown() {
+            const dropdownEl = document.getElementById('tagDropdownMenu');
+            const boxEl = document.getElementById('tagInputBox');
+            if (dropdownEl) dropdownEl.classList.add('is-hidden');
+            if (boxEl) boxEl.classList.remove('is-focused');
+        }
+
+        async function addWlItem(id, name, type, color, avatar, e) {
+            if (e) e.stopPropagation();
+            if (selectedWlItems.some(i => i.id === id)) return;
+
+            let finalName = name || id;
+            let finalAvatar = avatar || null;
+
+            selectedWlItems.push({ id, name: finalName, type, color, avatar: finalAvatar });
+            renderWlTags();
+
+            const inputEl = document.getElementById('wlTagInput');
+            if (inputEl) inputEl.value = '';
+
+            hideTagDropdown();
+
+            if (type === 'user' && /^\d{17,19}$/.test(id) && (!avatar || name === id)) {
+                try {
+                    const res = await fetch(`/api/lookup/${id}`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        const target = selectedWlItems.find(i => i.id === id);
+                        if (target) {
+                            target.name = data.displayName || data.name || id;
+                            target.avatar = data.avatar || null;
+                            renderWlTags();
+                        }
+                    }
+                } catch(err) {}
+            }
+        }
+
+        function removeWlItem(id, e) {
+            if (e) e.stopPropagation();
+            selectedWlItems = selectedWlItems.filter(i => i.id !== id);
+            renderWlTags();
+        }
+
+        function clearWlTags(e) {
+            if (e) e.stopPropagation();
+            selectedWlItems = [];
+            renderWlTags();
+            const inputEl = document.getElementById('wlTagInput');
+            if (inputEl) inputEl.value = '';
+        }
+
+        function renderWlTags() {
+            const listEl = document.getElementById('tagPillsList');
+            if (!listEl) return;
+
+            listEl.innerHTML = selectedWlItems.map(item => {
+                const colorDot = item.color ? `<span class="tag-pill-dot" style="background: ${item.color && item.color !== '#000000' ? item.color : '#99aab5'};"></span>` : '';
+                const avatarImg = item.avatar ? `<img src="${item.avatar}" class="tag-pill-avatar" alt="Avatar">` : (item.type === 'user' ? `<img src="https://cdn.discordapp.com/embed/avatars/0.png" class="tag-pill-avatar" alt="Avatar">` : '');
+                
+                return `
+                    <div class="tag-pill-item">
+                        ${colorDot}
+                        ${avatarImg}
+                        <span>${escapeHtml(item.name)}</span>
+                        <button type="button" class="tag-pill-remove" onclick="removeWlItem('${item.id}', event)">✕</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        document.addEventListener('click', (e) => {
+            const box = document.getElementById('tagInputBox');
+            const menu = document.getElementById('tagDropdownMenu');
+            if (box && !box.contains(e.target) && menu && !menu.contains(e.target)) {
+                hideTagDropdown();
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const inputEl = document.getElementById('wlTagInput');
+            if (inputEl) {
+                inputEl.addEventListener('input', () => {
+                    showTagDropdown();
+                });
+                inputEl.addEventListener('focus', () => {
+                    showTagDropdown();
+                });
+                inputEl.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ',' || e.key === ' ') {
+                        e.preventDefault();
+                        const val = inputEl.value.trim().replace(/,/g, '');
+                        if (/^\d{17,19}$/.test(val)) {
+                            addWlItem(val, val, 'user', null, null);
+                        }
+                    } else if (e.key === 'Backspace' && !inputEl.value && selectedWlItems.length > 0) {
+                        selectedWlItems.pop();
+                        renderWlTags();
+                    }
+                });
+            }
+        });
+
+        async function saveWhitelist() {
+            const entityType = document.getElementById('wlEntityType').value;
+            const protectionType = document.getElementById('wlProtectionType').value;
+            const inputEl = document.getElementById('wlTagInput');
+            const pendingVal = inputEl ? inputEl.value.trim() : '';
+
+            if (pendingVal && /^\d{17,19}$/.test(pendingVal) && !selectedWlItems.some(i => i.id === pendingVal)) {
+                selectedWlItems.push({ id: pendingVal, name: pendingVal, type: entityType });
+            }
+
+            const entityIds = selectedWlItems.map(i => i.id);
+
+            if (entityIds.length === 0) {
+                return Swal.fire({
+                    icon: 'warning',
+                    title: "<%= t('dash.tv_warn_t') %>",
+                    text: entityType === 'role' ? "<%= t('dash.prt_js_pick_role') %>" : "<%= t('dash.prt_js_pick_uid') %>",
+                    background: '#121318',
+                    color: '#ffffff',
+                    confirmButtonColor: '#ffffff',
+                    customClass: { popup: 'blood-swal-popup' }
+                });
+            }
+
+            try {
+                const res = await fetch('/api/protection/whitelist/add', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ entityType, entityIds, protectionType })
+                });
+                const data = await res.json();
+                if (res.ok && data.success) {
+                    closeWhitelistModal();
+                    selectedWlItems = [];
+                    renderWlTags();
+                    if (inputEl) inputEl.value = '';
+                    await refreshWhitelistTable();
+                    Swal.fire({
+                        toast: true,
+                        backdrop: false,
+                        position: 'top-end',
+                        icon: 'success',
+                        title: "<%= t('dash.prt_js_wl_ok') %>",
+                        showConfirmButton: false,
+                        timer: 3000,
+                        background: '#121318',
+                        color: '#ffffff'
+                    });
+                } else {
+                    throw new Error("<%= t('dash.prt_js_wl_fail') %>");
+                }
+            } catch (e) {
+                Swal.fire({
+                    icon: 'error',
+                    title: "<%= t('dash.cm_err_t') %>",
+                    text: e.message || "<%= t('dash.prt_js_add_err') %>",
+                    background: '#121318',
+                    color: '#ffffff',
+                    confirmButtonColor: '#ffffff',
+                    customClass: { popup: 'blood-swal-popup' }
+                });
+            }
+        }
+
+        async function deleteWhitelist(id, btnEl) {
+            const result = await Swal.fire({
+                title: "<%= t('dash.prt_js_del_t') %>",
+                text: "<%= t('dash.prt_js_del_m') %>",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: "<%= t('dash.prt_js_del_btn') %>",
+                cancelButtonText: "<%= t('dash.js_cancel') %>",
+                background: '#121318',
+                color: '#ffffff',
+                confirmButtonColor: '#e74c3c',
+                cancelButtonColor: 'rgba(255, 255, 255, 0.08)',
+                customClass: { popup: 'blood-swal-popup' }
+            });
+
+            if(!result.isConfirmed) return;
+
+            try {
+                const res = await fetch('/api/protection/whitelist/delete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id })
+                });
+                if(res.ok) {
+                    if (btnEl) {
+                        const tr = btnEl.closest('tr');
+                        if (tr) {
+                            tr.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
+                            tr.style.opacity = '0';
+                            tr.style.transform = 'translateX(20px)';
+                            setTimeout(async () => {
+                                tr.remove();
+                                const currentRows = document.querySelectorAll('#whitelistTableBody tr').length;
+                                updateWhitelistCounts(currentRows);
+                                if (currentRows === 0) {
+                                    refreshWhitelistTable();
+                                }
+                            }, 250);
+                        }
+                    } else {
+                        await refreshWhitelistTable();
+                    }
+
+                    Swal.fire({
+                        toast: true,
+                        backdrop: false,
+                        position: 'top-end',
+                        icon: 'success',
+                        title: "<%= t('dash.prt_js_del_ok') %>",
+                        showConfirmButton: false,
+                        timer: 3000,
+                        background: '#121318',
+                        color: '#ffffff'
+                    });
+                } else {
+                    throw new Error();
+                }
+            } catch (e) {
+                Swal.fire({
+                    icon: 'error',
+                    title: "<%= t('dash.cm_err_t') %>",
+                    text: "<%= t('dash.prt_js_del_fail') %>",
+                    background: '#121318',
+                    color: '#ffffff',
+                    confirmButtonColor: '#ffffff',
+                    customClass: { popup: 'blood-swal-popup' }
+                });
+            }
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        async function fetchFirewallLogs() {
+            try {
+                const res = await fetch('/api/protection/logs');
+                if (!res.ok) return;
+                const data = await res.json();
+                if (!data.success || !Array.isArray(data.logs)) return;
+
+                const logs = data.logs;
+                const countEl = document.getElementById('statLogsCount');
+                if (countEl) countEl.textContent = logs.length;
+
+                const emptyEl = document.getElementById('logsEmptyState');
+                const containerEl = document.getElementById('logsTableContainer');
+                const bodyEl = document.getElementById('logsTableBody');
+
+                if (logs.length === 0) {
+                    if (emptyEl) emptyEl.classList.remove('is-hidden');
+                    if (containerEl) containerEl.classList.add('is-hidden');
+                    return;
+                }
+
+                if (emptyEl) emptyEl.classList.add('is-hidden');
+                if (containerEl) containerEl.classList.remove('is-hidden');
+
+                if (bodyEl) {
+                    bodyEl.innerHTML = logs.map(log => {
+                        const isRed = log.event_type === 'BAN' || log.event_type === 'KICK';
+                        const badgeClass = isRed ? 'log-badge-red' : 'log-badge-yellow';
+                        const formattedDate = new Date(log.created_at).toLocaleString('en-US');
+                        return `
+                            <tr>
+                                <td>
+                                    <span class="log-badge ${badgeClass}">
+                                        ${escapeHtml(log.event_type)}
+                                    </span>
+                                </td>
+                                <td>
+                                    <strong style="color: #ffffff;">${escapeHtml(log.user_tag || 'Unknown')}</strong>
+                                    <div class="en-num" style="font-size: 0.75rem; color: var(--text-dim);">${escapeHtml(log.user_id || '')}</div>
+                                </td>
+                                <td style="color: var(--text-primary);">${escapeHtml(log.details || '')}</td>
+                                <td class="en-num" style="color: var(--text-dim); font-size: 0.8rem;">
+                                    ${formattedDate}
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+            } catch (err) {
+                console.error('Error fetching firewall logs:', err);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            setInterval(fetchFirewallLogs, 10000);
+        });
+
+        function updateAntiRaidExplainer() {
+            const threshold = document.getElementById('arJoinThreshold').value;
+            document.getElementById('arJoinThresholdVal').textContent = threshold;
+
+            const seconds = document.getElementById('arWindowSeconds').value;
+            const ageVal = document.getElementById('arMaxAccountAge').value;
+            
+            let ageText = "<%= t('dash.prt_ar_3m') %>";
+            if (ageVal === '1week') ageText = "<%= t('dash.prt_ar_1w') %>";
+            else if (ageVal === '1month') ageText = "<%= t('dash.prt_ar_1m') %>";
+            else if (ageVal === 'none') ageText = "<%= t('dash.prt_ar_none') %>";
+
+            const explainer = document.getElementById('arExplainerText');
+            if (explainer) {
+                explainer.textContent = `<%= t('dash.prt_js_ar_exp') %>`.replace('{threshold}', threshold).replace('{seconds}', seconds).replace('{age}', ageText);
+            }
+        }
+
+        function adjustWindowSeconds(delta) {
+            const input = document.getElementById('arWindowSeconds');
+            let val = parseInt(input.value, 10) || 5;
+            val = Math.max(1, Math.min(60, val + delta));
+            input.value = val;
+            updateAntiRaidExplainer();
+        }
+
+        async function saveAntiRaidConfig() {
+            const payload = {
+                enabled: document.getElementById('arEnabled').checked,
+                max_account_age: document.getElementById('arMaxAccountAge').value,
+                join_threshold: document.getElementById('arJoinThreshold').value,
+                window_seconds: document.getElementById('arWindowSeconds').value,
+                action: document.getElementById('arAction').value,
+                disable_welcome: document.getElementById('arDisableWelcome').checked,
+                alert_channel_id: document.getElementById('arAlertChannelId').value,
+                start_message: document.getElementById('arStartMessage').value,
+                end_message: document.getElementById('arEndMessage').value
+            };
+
+            try {
+                const res = await fetch('/api/protection/antiraid', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (res.ok) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: "<%= t('dash.cmds_saved') %>",
+                        text: "<%= t('dash.prt_js_ar_saved') %>",
+                        background: '#121318',
+                        color: '#ffffff',
+                        confirmButtonColor: '#ffffff',
+                        customClass: { popup: 'blood-swal-popup' }
+                    });
+                } else {
+                    throw new Error("<%= t('dash.prt_js_ar_fail') %>");
+                }
+            } catch (e) {
+                Swal.fire({
+                    icon: 'error',
+                    title: "<%= t('dash.cm_err_t') %>",
+                    text: e.message || "<%= t('dash.prt_js_save_err') %>",
+                    background: '#121318',
+                    color: '#ffffff',
+                    confirmButtonColor: '#ffffff',
+                    customClass: { popup: 'blood-swal-popup' }
+                });
+            }
+        }
+    </script>
+
+    <%- include('partials/command-palette') %>
+    <%- include('partials/notification-center') %>
+    <%- include('partials/scripts') %>
+</body>
+</html>

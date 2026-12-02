@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="<%= typeof lang !== 'undefined' ? lang : 'ar' %>" dir="<%= typeof dir !== 'undefined' ? dir : 'rtl' %>">
+<%- include('partials/head', { title: t('dash.lvl_head') }) %>
+<%- include('partials/iconsax-helper') %>
+
+<style>
+    .levels-hero-panel {
+        background: linear-gradient(135deg, rgba(230, 57, 70, 0.14) 0%, rgba(255, 255, 255, 0.03) 100%);
+        border: 1px solid rgba(230, 57, 70, 0.28);
+        border-radius: 20px;
+        padding: 24px;
+        margin-bottom: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 16px;
+    }
+    .toggle-switch-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: rgba(0, 0, 0, 0.35);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        padding: 10px 18px;
+        border-radius: 14px;
+    }
+    .switch-toggle {
+        position: relative;
+        display: inline-block;
+        width: 52px;
+        height: 28px;
+    }
+    .switch-toggle input { opacity: 0; width: 0; height: 0; }
+    .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background-color: rgba(255, 255, 255, 0.15);
+        transition: .3s;
+        border-radius: 34px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .slider:before {
+        position: absolute;
+        content: "";
+        height: 20px;
+        width: 20px;
+        left: 3px;
+        bottom: 3px;
+        background-color: white;
+        transition: .3s;
+        border-radius: 50%;
+    }
+    input:checked + .slider {
+        background: linear-gradient(135deg, #e63946, #b91c1c);
+        border-color: rgba(230, 57, 70, 0.5);
+    }
+    input:checked + .slider:before { transform: translateX(24px); }
+    .variable-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: rgba(230, 57, 70, 0.12);
+        border: 1px solid rgba(230, 57, 70, 0.28);
+        color: #ff6b78;
+        border-radius: 10px;
+        padding: 6px 14px;
+        font-size: 0.82rem;
+        font-weight: 700;
+        font-family: 'JetBrains Mono', monospace;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        user-select: none;
+    }
+    .variable-pill:hover {
+        background: rgba(230, 57, 70, 0.26);
+        color: #ffffff;
+        transform: translateY(-2px);
+    }
+    .discord-msg-preview {
+        background: #313338;
+        border-radius: 12px;
+        padding: 16px;
+        border-right: 4px solid #e63946;
+        font-family: 'Cairo', 'gg sans', sans-serif;
+        color: #dbdee1;
+        margin-top: 12px;
+    }
+    .discord-avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+    .discord-bot-badge {
+        background: #5865f2;
+        color: #fff;
+        font-size: 0.65rem;
+        font-weight: 800;
+        padding: 2px 5px;
+        border-radius: 4px;
+        margin-right: 6px;
+    }
+    .discord-mention {
+        background: rgba(88, 101, 242, 0.3);
+        color: #c9cdfb;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-weight: 700;
+    }
+    .reward-row {
+        display: grid;
+        grid-template-columns: 120px 190px 1fr auto;
+        gap: 12px;
+        align-items: center;
+        background: rgba(20, 21, 26, 0.75);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        padding: 12px 14px;
+        border-radius: 14px;
+        margin-bottom: 10px;
+    }
+    @media (max-width: 768px) {
+        .reward-row { grid-template-columns: 1fr; }
+    }
+    .reward-input {
+        width: 100%;
+        border-radius: 10px;
+        padding: 10px 12px;
+        font-size: 0.88rem;
+        background: rgba(12, 13, 17, 0.9);
+        color: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        font-family: 'Cairo', sans-serif;
+        outline: none;
+    }
+    .reward-input:focus {
+        border-color: rgba(230, 57, 70, 0.6);
+        box-shadow: 0 0 0 3px rgba(230, 57, 70, 0.15);
+    }
+    .reward-delete-btn {
+        background: rgba(230, 57, 70, 0.14);
+        border: 1px solid rgba(230, 57, 70, 0.3);
+        color: #ff6b78;
+        border-radius: 10px;
+        padding: 10px 16px;
+        cursor: pointer;
+        font-weight: 700;
+        font-family: 'Cairo', sans-serif;
+        transition: all 0.2s;
+    }
+    .reward-delete-btn:hover { background: #e63946; color: #fff; }
+    .status-label-text { font-size: 0.88rem; font-weight: 800; color: #f87171; }
+    .status-label-text.active { color: #22c55e; }
+</style>
+
+<body data-success="<%= locals.success ? 'true' : 'false' %>">
+    <div class="app-container">
+        <%- include('partials/sidebar', { active: 'levels' }) %>
+        <div class="main-wrapper">
+            <%- include('partials/topbar', { title: t('dash.lvl_head') }) %>
+
+            <div class="content-area">
+                <div class="page-title fade-in header-flex-mobile">
+                    <div class="title-left">
+                        <p class="page-eyebrow">Levels & Rewards System</p>
+                        <h1 style="font-family: var(--font-jakarta), 'Cairo', sans-serif;"><%= t('dash.lvl_title') %></h1>
+                        <p class="page-subtitle"><%= t('dash.lvl_subtitle') %></p>
+                    </div>
+                </div>
+
+                <form id="levelsForm" action="/dashboard/levels" method="POST" class="fade-in">
+                    <input type="hidden" name="REWARDS_JSON" id="REWARDS_JSON" value="[]">
+
+                    <div class="levels-hero-panel">
+                        <div style="display: flex; align-items: center; gap: 16px;">
+                            <div style="width: 48px; height: 48px; border-radius: 14px; background: rgba(230, 57, 70, 0.18); border: 1px solid rgba(230, 57, 70, 0.35); color: #e63946; display: flex; align-items: center; justify-content: center;">
+                                <%- getIconsaxHelper('award', 'width: 26px; height: 26px;') %>
+                            </div>
+                            <div>
+                                <h3 style="font-size: 1.08rem; font-weight: 800; color: #fff; margin-bottom: 4px;"><%= t('dash.lvl_status_t') %></h3>
+                                <p style="font-size: 0.82rem; color: var(--text-dim); margin: 0;"><%= t('dash.lvl_status_d') %></p>
+                            </div>
+                        </div>
+
+                        <div class="toggle-switch-wrapper">
+                            <span id="levelStatusLabel" class="status-label-text <%= levelEnabled ? 'active' : '' %>">
+                                <%= levelEnabled ? t('dash.lvl_enabled_now') : t('dash.lvl_disabled_now') %>
+                            </span>
+                            <label class="switch-toggle">
+                                <input type="checkbox" name="LEVEL_SYSTEM_ENABLED" id="levelEnabledInput" value="true" <%= levelEnabled ? 'checked' : '' %>>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="panel-section-card glass-panel" style="border-radius: 20px; padding: 24px; margin-bottom: 24px;">
+                        <div class="panel-header-mini" style="display: flex; align-items: center; gap: 12px; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.05);">
+                            <div class="panel-icon-mini" style="background: rgba(255, 255, 255, 0.08); color: #ffffff; width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.1);">
+                                <%- getIconsaxHelper('setting-2', 'width: 18px; height: 18px;') %>
+                            </div>
+                            <div>
+                                <h3 style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-size: 0.95rem; font-weight: 800; color: #fff; margin: 0;"><%= t('dash.lvl_cfg_t') %></h3>
+                                <p style="font-size: 0.78rem; color: var(--text-dim); margin: 2px 0 0 0;"><%= t('dash.lvl_cfg_d') %></p>
+                            </div>
+                        </div>
+
+                        <div class="input-group full-width" style="margin-bottom: 24px;">
+                            <label class="input-label" style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-size: 0.88rem; margin-bottom: 8px; display: block;">
+                                <%= t('dash.lvl_ch_lbl') %>
+                            </label>
+                            <select name="LEVEL_CHANNEL_ID" class="glowing-input" style="width: 100%; border-radius: 10px; padding: 12px 14px; font-size: 0.88rem; background: rgba(20,21,26,0.9); color: #fff;">
+                                <option value=""><%= t('dash.lvl_ch_none') %></option>
+                                <% (channels || []).filter(c => c.type === 0).forEach(ch => { %>
+                                    <option value="<%= ch.id %>" <%= levelChannelId === ch.id ? 'selected' : '' %>># <%= ch.name %></option>
+                                <% }) %>
+                            </select>
+                            <p class="input-hint" style="font-size: 0.76rem; margin-top: 6px; color: var(--text-dim);"><%= t('dash.lvl_ch_hint') %></p>
+                        </div>
+
+                        <div class="input-group full-width" style="margin-bottom: 16px;">
+                            <label class="input-label" style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-size: 0.88rem; margin-bottom: 8px; display: block;">
+                                <%= t('dash.lvl_vars_lbl') %>
+                            </label>
+                            <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                                <div class="variable-pill" onclick="insertLevelVar('{user}')">{user} <span style="font-size: 0.72rem; opacity: 0.8;"><%= t('dash.lvl_v_user') %></span></div>
+                                <div class="variable-pill" onclick="insertLevelVar('{username}')">{username} <span style="font-size: 0.72rem; opacity: 0.8;"><%= t('dash.lvl_v_username') %></span></div>
+                                <div class="variable-pill" onclick="insertLevelVar('{level}')">{level} <span style="font-size: 0.72rem; opacity: 0.8;"><%= t('dash.lvl_v_level') %></span></div>
+                                <div class="variable-pill" onclick="insertLevelVar('{oldLevel}')">{oldLevel} <span style="font-size: 0.72rem; opacity: 0.8;"><%= t('dash.lvl_v_old') %></span></div>
+                                <div class="variable-pill" onclick="insertLevelVar('{type}')">{type} <span style="font-size: 0.72rem; opacity: 0.8;"><%= t('dash.lvl_v_type') %></span></div>
+                                <div class="variable-pill" onclick="insertLevelVar('{xp}')">{xp} <span style="font-size: 0.72rem; opacity: 0.8;"><%= t('dash.lvl_v_xp') %></span></div>
+                                <div class="variable-pill" onclick="insertLevelVar('{server}')">{server} <span style="font-size: 0.72rem; opacity: 0.8;"><%= t('dash.lvl_v_srv') %></span></div>
+                            </div>
+                        </div>
+
+                        <div class="input-group full-width" style="margin-bottom: 24px;">
+                            <label class="input-label" style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-size: 0.88rem; margin-bottom: 8px; display: block;">
+                                <%= t('dash.lvl_msg_lbl') %>
+                            </label>
+                            <textarea name="LEVEL_MESSAGE_TEXT" id="levelMessageInput" dir="auto" class="glowing-input" rows="4" style="width: 100%; border-radius: 12px; padding: 14px; font-size: 0.92rem; font-family: 'Cairo', sans-serif; line-height: 1.6; resize: vertical; background: rgba(20,21,26,0.9); color: #fff; text-align: start;" placeholder="<%= defaultLevelMessage %>"><%= levelMessageText %></textarea>
+                        </div>
+
+                        <div style="background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.06); border-radius: 16px; padding: 20px;">
+                            <h4 style="font-size: 0.88rem; font-weight: 800; color: #fff; margin: 0 0 10px 0; display: flex; align-items: center; gap: 8px;">
+                                <%- getIconsaxHelper('eye', 'width: 18px; height: 18px; color: #e63946;') %>
+                                <%= t('dash.lvl_preview_t') %>
+                            </h4>
+                            <div class="discord-msg-preview">
+                                <div style="display: flex; gap: 12px; align-items: flex-start;">
+                                    <img src="<%= (typeof user !== 'undefined' && user && user.avatarURL) ? user.avatarURL : 'https://cdn.discordapp.com/embed/avatars/0.png' %>" class="discord-avatar" alt="Bot Avatar">
+                                    <div style="flex: 1;">
+                                        <div style="display: flex; align-items: center; margin-bottom: 6px;">
+                                            <span style="font-weight: 700; color: #fff; font-size: 0.95rem; margin-left: 8px;"><%= typeof serverNameEn !== 'undefined' ? serverNameEn : 'Blood System' %></span>
+                                            <span class="discord-bot-badge">BOT</span>
+                                            <span style="font-size: 0.72rem; color: #949ba4;"><%= t('dash.lvl_today') %></span>
+                                        </div>
+                                        <div id="liveLevelPreview" dir="auto" style="white-space: pre-wrap; font-size: 0.92rem; word-break: break-word; text-align: start;"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="panel-section-card glass-panel" style="border-radius: 20px; padding: 24px; margin-bottom: 24px;">
+                        <div class="panel-header-mini" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.05);">
+                            <div style="display: flex; align-items: center; gap: 12px;">
+                                <div class="panel-icon-mini" style="background: rgba(230, 57, 70, 0.16); color: #e63946; width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(230,57,70,0.3);">
+                                    <%- getIconsaxHelper('crown', 'width: 18px; height: 18px;') %>
+                                </div>
+                                <div>
+                                    <h3 style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-size: 0.95rem; font-weight: 800; color: #fff; margin: 0;"><%= t('dash.lvl_rew_t') %></h3>
+                                    <p style="font-size: 0.78rem; color: var(--text-dim); margin: 2px 0 0 0;"><%= t('dash.lvl_rew_d') %></p>
+                                </div>
+                            </div>
+
+                            <button type="button" class="btn btn-primary" onclick="addRewardRow()" style="padding: 10px 18px; border-radius: 12px; font-weight: 700;">
+                                <%= t('dash.lvl_add_rew') %>
+                            </button>
+                        </div>
+
+                        <div id="rewardsContainer"></div>
+                        <div id="emptyRewardsState" style="text-align: center; padding: 24px; color: var(--text-dim); display: none;">
+                            <%= t('dash.lvl_no_rew') %>
+                        </div>
+                    </div>
+
+                    <div class="save-bar visible" id="saveBar" style="border-radius: 100px;">
+                        <div class="save-bar-icon" style="background: rgba(230, 57, 70, 0.2); color: #e63946;">
+                            <%- getIconsaxHelper('save-2', 'width: 22px; height: 22px;') %>
+                        </div>
+                        <div class="save-bar-content">
+                            <div class="save-bar-text"><%= t('dash.lvl_save_t') %></div>
+                            <div class="save-bar-subtext"><%= t('dash.lvl_save_d') %></div>
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="border-radius: 100px; padding: 10px 26px; font-weight: 800;">
+                            <%= t('dash.lvl_save_btn') %>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div id="levelsData"
+         data-roles="<%= JSON.stringify(rolesList || []) %>"
+         data-rewards="<%= JSON.stringify(rewards || []) %>"
+         data-guild-name="<%= typeof guildName !== 'undefined' ? guildName : (typeof serverNameAr !== 'undefined' ? serverNameAr : 'Server') %>"
+         style="display:none;"></div>
+
+    <%- include('partials/scripts') %>
+    <script>
+        const levelsDataEl = document.getElementById('levelsData');
+        const rolesList = JSON.parse(levelsDataEl.dataset.roles || '[]');
+        let rewards = JSON.parse(levelsDataEl.dataset.rewards || '[]');
+        const guildName = levelsDataEl.dataset.guildName || 'Server';
+        const msgInput = document.getElementById('levelMessageInput');
+        const previewEl = document.getElementById('liveLevelPreview');
+        const rewardsContainer = document.getElementById('rewardsContainer');
+        const emptyState = document.getElementById('emptyRewardsState');
+        const enabledInput = document.getElementById('levelEnabledInput');
+        const statusLabel = document.getElementById('levelStatusLabel');
+
+        if (enabledInput && statusLabel) {
+            enabledInput.addEventListener('change', () => {
+                statusLabel.textContent = enabledInput.checked ? "<%= t('dash.lvl_enabled_now') %>" : "<%= t('dash.lvl_disabled_now') %>";
+                statusLabel.classList.toggle('active', enabledInput.checked);
+            });
+        }
+
+        function updatePreview() {
+            const safeGuildName = guildName
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            let text = msgInput.value || '';
+            text = text
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/\{user\}/gi, '<span class="discord-mention">@Member</span>')
+                .replace(/\{username\}/gi, 'Member')
+                .replace(/\{level\}/gi, '5')
+                .replace(/\{oldLevel\}/gi, '4')
+                .replace(/\{type\}/gi, "<%= t('dash.lvl_sample_type') %>")
+                .replace(/\{xp\}/gi, '625')
+                .replace(/\{server\}/gi, safeGuildName)
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            previewEl.innerHTML = text || `<em style="opacity: 0.5;"><%= t('dash.lvl_preview_empty') %></em>`;
+        }
+
+        function insertLevelVar(v) {
+            const start = msgInput.selectionStart || 0;
+            const end = msgInput.selectionEnd || 0;
+            const val = msgInput.value;
+            msgInput.value = val.slice(0, start) + v + val.slice(end);
+            msgInput.focus();
+            msgInput.setSelectionRange(start + v.length, start + v.length);
+            updatePreview();
+        }
+
+        function renderRewards() {
+            rewardsContainer.innerHTML = '';
+            if (!rewards || rewards.length === 0) {
+                emptyState.style.display = 'block';
+                return;
+            }
+            emptyState.style.display = 'none';
+
+            rewards.forEach((r, idx) => {
+                const row = document.createElement('div');
+                row.className = 'reward-row';
+
+                const levelInput = document.createElement('input');
+                levelInput.type = 'number';
+                levelInput.min = '1';
+                levelInput.className = 'reward-input';
+                levelInput.placeholder = "<%= t('dash.lvl_ph_level') %>";
+                levelInput.value = r.level || 1;
+                levelInput.onchange = (e) => { rewards[idx].level = Math.max(1, parseInt(e.target.value, 10) || 1); };
+
+                const typeSelect = document.createElement('select');
+                typeSelect.className = 'reward-input';
+                [
+                    { val: 'chat', label: "<%= t('dash.lvl_type_chat') %>" },
+                    { val: 'voice', label: "<%= t('dash.lvl_type_voice') %>" },
+                    { val: 'both', label: "<%= t('dash.lvl_type_both') %>" }
+                ].forEach(opt => {
+                    const o = document.createElement('option');
+                    o.value = opt.val;
+                    o.textContent = opt.label;
+                    if ((r.type || 'chat') === opt.val) o.selected = true;
+                    typeSelect.appendChild(o);
+                });
+                typeSelect.onchange = (e) => { rewards[idx].type = e.target.value; };
+
+                const roleSelect = document.createElement('select');
+                roleSelect.className = 'reward-input';
+                const emptyOpt = document.createElement('option');
+                emptyOpt.value = '';
+                emptyOpt.textContent = "<%= t('dash.lvl_pick_role') %>";
+                roleSelect.appendChild(emptyOpt);
+                rolesList.forEach(role => {
+                    const o = document.createElement('option');
+                    o.value = role.id;
+                    o.textContent = role.name;
+                    if (r.roleId === role.id) o.selected = true;
+                    roleSelect.appendChild(o);
+                });
+                roleSelect.onchange = (e) => { rewards[idx].roleId = e.target.value; };
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'reward-delete-btn';
+                delBtn.textContent = "<%= t('dash.lvl_del_btn') %>";
+                delBtn.onclick = () => {
+                    rewards.splice(idx, 1);
+                    renderRewards();
+                };
+
+                row.appendChild(levelInput);
+                row.appendChild(typeSelect);
+                row.appendChild(roleSelect);
+                row.appendChild(delBtn);
+                rewardsContainer.appendChild(row);
+            });
+        }
+
+        function addRewardRow() {
+            const nextLevel = rewards.length > 0 ? (Number(rewards[rewards.length - 1].level) || 0) + 1 : 1;
+            rewards.push({ level: nextLevel, type: 'chat', roleId: '' });
+            renderRewards();
+        }
+
+        document.getElementById('levelsForm').addEventListener('submit', () => {
+            document.getElementById('REWARDS_JSON').value = JSON.stringify(rewards);
+        });
+
+        msgInput.addEventListener('input', updatePreview);
+        updatePreview();
+        renderRewards();
+
+        if (document.body.dataset.success === 'true' && typeof showToast === 'function') {
+            showToast("<%= t('dash.lvl_saved_toast') %>", 'success');
+        }
+    </script>
+</body>
+</html>

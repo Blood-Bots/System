@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="<%= typeof lang !== 'undefined' ? lang : 'ar' %>" dir="<%= typeof dir !== 'undefined' ? dir : 'rtl' %>">
+<%- include('partials/head', { title: t('dash.cm_title_prefix') + ' ' + commandName }) %>
+<%- include('partials/iconsax-helper') %>
+    <style>
+        :root {
+            --bg-main: var(--bg-canvas, #090a0c);
+            --bg-card: var(--bg-surface, #121316);
+            --bg-dropdown: var(--bg-surface-elevated, #18191e);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --border-color-active: rgba(255, 255, 255, 0.25);
+            --primary: #ffffff;
+            --primary-glow: transparent;
+            --text-main: #ffffff;
+            --text-dim: #a1a1aa;
+            --accent-red: #ffffff;
+            --accent-blue: #d4d4d8;
+            --font-jakarta: 'Inter', 'Cairo', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-main) !important;
+            font-family: var(--font-jakarta) !important;
+        }
+
+        .manage-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+            margin-top: 30px;
+            margin-bottom: 50px;
+        }
+
+        @media (max-width: 768px) {
+            .manage-card {
+                padding: 20px 16px;
+                border-radius: 16px;
+                margin-top: 16px;
+                margin-bottom: 30px;
+            }
+            .manage-header {
+                gap: 12px;
+                margin-bottom: 20px;
+                padding-bottom: 14px;
+            }
+            .manage-header-text h2 {
+                font-size: 1.25rem;
+            }
+            .manage-footer {
+                flex-direction: column-reverse;
+                gap: 10px;
+            }
+            .btn-cancel-action,
+            .btn-save-action {
+                width: 100%;
+                justify-content: center;
+                padding: 12px 20px;
+                text-align: center;
+            }
+        }
+
+        .manage-header {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .back-link-btn {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            color: var(--text-main);
+            font-size: 1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            text-decoration: none;
+            transition: background 0.2s, border-color 0.2s;
+        }
+
+        .back-link-btn:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .manage-header-text h2 {
+            font-size: 1.5rem;
+            font-weight: 900;
+            color: var(--text-main);
+            margin: 0;
+            font-family: var(--font-jakarta);
+        }
+
+        .manage-header-text p {
+            font-size: 0.88rem;
+            color: var(--text-dim);
+            margin: 4px 0 0 0;
+        }
+
+        .manage-section {
+            margin-bottom: 30px;
+        }
+
+        .section-label {
+            font-size: 0.82rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--text-main);
+            font-weight: 800;
+            display: block;
+            margin-bottom: 6px;
+        }
+
+        .section-sublabel {
+            font-size: 0.82rem;
+            color: var(--text-dim);
+            margin: 0 0 12px 0;
+        }
+
+        .tags-input-box {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            background: rgba(0, 0, 0, 0.15);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 10px 14px;
+            min-height: 48px;
+            align-items: center;
+            cursor: text;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            box-sizing: border-box;
+        }
+
+        .tags-input-box:focus-within {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-glow);
+        }
+
+        .tags-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .tag-item {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 4px 10px;
+            font-size: 0.78rem;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .tag-item i {
+            font-size: 0.65rem;
+            color: var(--text-dim);
+            cursor: pointer;
+            transition: color 0.15s;
+        }
+
+        .tag-item i:hover {
+            color: var(--accent-red);
+        }
+
+        .tags-input-box input {
+            border: none;
+            background: transparent;
+            outline: none;
+            color: var(--text-main);
+            font-size: 0.85rem;
+            flex: 1;
+            min-width: 100px;
+            padding: 4px 0;
+            font-family: inherit;
+        }
+
+        .manage-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 24px;
+        }
+
+        @media (max-width: 600px) {
+            .manage-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .manage-field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            position: relative;
+        }
+
+        .field-label {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--text-dim);
+        }
+
+        .roles-custom-select {
+            position: relative;
+            width: 100%;
+        }
+
+        .select-box {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.15);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 10px 14px;
+            min-height: 46px;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-sizing: border-box;
+        }
+
+        .select-box:hover {
+            border-color: rgba(255, 255, 255, 0.08);
+        }
+
+        .selected-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            align-items: center;
+        }
+
+        .placeholder-text {
+            color: var(--text-dim);
+            font-size: 0.82rem;
+        }
+
+        .select-chevron {
+            color: var(--text-dim);
+            font-size: 0.78rem;
+            transition: transform 0.2s;
+        }
+
+        .roles-custom-select.active .select-chevron {
+            transform: rotate(180deg);
+            opacity: 1;
+        }
+
+        .select-dropdown {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 0;
+            width: 100%;
+            background: rgba(14, 15, 19, 0.97);
+            backdrop-filter: blur(28px) saturate(200%);
+            -webkit-backdrop-filter: blur(28px) saturate(200%);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 14px;
+            margin-top: 0;
+            z-index: 100;
+            display: none;
+            box-shadow: 0 20px 50px -10px rgba(0, 0, 0, 0.88),
+                        0 0 0 1px rgba(255, 255, 255, 0.05) inset,
+                        0 8px 24px rgba(0, 0, 0, 0.5);
+            max-height: 280px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+        }
+
+        .select-dropdown::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .select-dropdown::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .select-dropdown::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.18);
+            border-radius: 10px;
+        }
+
+        .select-dropdown::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.35);
+        }
+
+        .select-dropdown::-webkit-scrollbar-button {
+            display: none;
+        }
+
+        .roles-custom-select.active .select-dropdown {
+            display: block;
+            animation: dropdownPop 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .dropdown-search {
+            padding: 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            position: sticky;
+            top: 0;
+            background: rgba(14, 15, 19, 0.95);
+            backdrop-filter: blur(10px);
+            z-index: 2;
+        }
+
+        .dropdown-search input {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 9px;
+            padding: 9px 36px 9px 12px;
+            color: #ffffff;
+            font-size: 0.84rem;
+            outline: none;
+            box-sizing: border-box;
+            font-family: inherit;
+            transition: all 0.18s ease;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='rgba(255,255,255,0.45)' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'%3E%3C/circle%3E%3Cline x1='21' y1='21' x2='16.65' y2='16.65'%3E%3C/line%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: calc(100% - 10px) center;
+            background-size: 15px 15px;
+        }
+
+        .dropdown-search input:focus {
+            border-color: rgba(255, 255, 255, 0.3);
+            background: rgba(255, 255, 255, 0.07);
+            box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.05);
+        }
+
+        .dropdown-options {
+            padding: 6px;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .dropdown-option-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+            user-select: none;
+            color: #d1d5db;
+            font-size: 0.85rem;
+            border: 1px solid transparent;
+        }
+
+        .dropdown-option-item:hover {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: rgba(255, 255, 255, 0.08);
+            color: #ffffff;
+            transform: translateX(-3px);
+        }
+
+        .dropdown-option-item input[type="checkbox"] {
+            cursor: pointer;
+            accent-color: var(--primary);
+            width: 15px;
+            height: 15px;
+        }
+
+        .role-color-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            box-shadow: 0 0 8px var(--role-color, #99aab5);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .role-color-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .option-text-label {
+            font-size: 0.82rem;
+            color: var(--text-main);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .selected-chip {
+            background: rgba(120, 57, 246, 0.12);
+            border: 1px solid rgba(120, 57, 246, 0.24);
+            color: #dfd8ff;
+            border-radius: 6px;
+            padding: 3px 8px;
+            font-size: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 700;
+        }
+
+        .selected-chip i {
+            font-size: 0.65rem;
+            color: #9f8dff;
+            cursor: pointer;
+            transition: color 0.15s;
+        }
+
+        .selected-chip i:hover {
+            color: var(--accent-red);
+        }
+
+        .premium-switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+            flex-shrink: 0;
+        }
+
+        .premium-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .premium-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #24222a;
+            transition: .3s cubic-bezier(0.16, 1, 0.3, 1);
+            border-radius: 24px;
+            border: 1px solid var(--border-color);
+        }
+
+        .premium-slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 3px;
+            bottom: 3px;
+            background-color: #8d8b94;
+            transition: .3s cubic-bezier(0.16, 1, 0.3, 1);
+            border-radius: 50%;
+        }
+
+        .premium-switch input:checked+.premium-slider {
+            background-color: #ffffff;
+            border-color: #ffffff;
+        }
+
+        .premium-switch input:checked+.premium-slider:before {
+            transform: translateX(20px);
+            background-color: #090a0c;
+        }
+
+        .toggles-card-section {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            background: rgba(255, 255, 255, 0.01);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 30px;
+        }
+
+        .toggle-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .toggle-text-col {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            flex: 1;
+        }
+
+        .toggle-main-label {
+            font-size: 0.92rem;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        .toggle-sub-label {
+            font-size: 0.78rem;
+            color: var(--text-dim);
+            margin: 0;
+        }
+
+        .duration-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 10px;
+            padding-top: 18px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .duration-label {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--text-dim);
+        }
+
+        .duration-input {
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px 14px;
+            color: var(--text-main);
+            font-size: 0.85rem;
+            width: 120px;
+            outline: none;
+            transition: border-color 0.2s;
+            font-family: inherit;
+        }
+
+        .duration-input:focus {
+            border-color: var(--primary);
+        }
+
+        .manage-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 14px;
+            margin-top: 30px;
+            border-top: 1px solid var(--border-color);
+            padding-top: 24px;
+        }
+
+        .btn-cancel-action {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 14px 30px;
+            color: var(--text-dim);
+            font-weight: 700;
+            font-size: 0.9rem;
+            font-family: inherit;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .btn-cancel-action:hover {
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--text-main);
+        }
+
+        .btn-save-action {
+            background: #ffffff;
+            border: none;
+            border-radius: 12px;
+            padding: 14px 36px;
+            color: #090a0c;
+            font-weight: 800;
+            font-size: 0.9rem;
+            font-family: inherit;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: background 0.2s, transform 0.1s;
+            box-shadow: 0 4px 15px rgba(120, 57, 246, 0.3);
+        }
+
+        .btn-save-action:hover {
+            background: #8b50f7;
+        }
+
+        .btn-save-action:active {
+            transform: scale(0.98);
+        }
+
+        .btn-save-action:disabled {
+            background: #463b5f;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        .save-spinner {
+            width: 14px;
+            height: 14px;
+            border: 2px solid #ffffff;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            display: none;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+
+    <body>
+        <div class="app-container">
+            <%- include('partials/sidebar', { active: 'commands' }) %>
+                <div class="main-wrapper">
+                    <%- include('partials/topbar', { title: t('dash.cm_title_prefix') + ' ' + commandName }) %>
+
+                    <div class="content-area">
+
+                        <div class="manage-card fade-in">
+                            <div class="manage-header">
+                                <a href="/dashboard/commands" class="back-link-btn">
+                                    <%- getIconsaxHelper('arrow-circle-right', 'width: 20px; height: 20px;') %>
+                                </a>
+                                <div class="manage-header-text">
+                                    <h2><%= t('dash.cm_title_prefix') %> <%= commandName %>
+                                    </h2>
+                                    <p><%= t('dash.cm_subtitle') %></p>
+                                </div>
+                            </div>
+
+                                <form id="command-manage-form" onsubmit="saveCommandSettings(event)" data-aliases="<%= JSON.stringify(commandAliases) %>" data-config="<%= JSON.stringify(commandConfig) %>">
+                                <input type="hidden" name="commandName" id="input-commandName"
+                                    value="<%= commandName %>">
+
+                                <% if (hasPrefix) { %>
+                                    <div class="manage-section">
+                                        <label class="section-label"><%= t('dash.cm_aliases_lbl') %></label>
+                                        <p class="section-sublabel"><%= t('dash.cm_aliases_sub') %></p>
+                                        <div class="tags-input-box" onclick="focusAliasInput()">
+                                            <div class="tags-list" id="tags-list-container">
+                                            </div>
+                                            <input type="text" id="alias-text-input"
+                                                placeholder="<%= t('dash.cm_aliases_ph') %>">
+                                        </div>
+                                    </div>
+                                    <% } %>
+
+                                        <div class="manage-grid">
+                                            <div class="manage-field-group">
+                                                <label class="field-label"><%= t('dash.cm_dis_roles') %></label>
+                                                <div class="roles-custom-select" id="select-disabledRoles">
+                                                    <div class="select-box"
+                                                        onclick="toggleSelectDropdown('disabledRoles')">
+                                                        <div class="selected-chips" id="chips-disabledRoles">
+                                                            <span class="placeholder-text"><%= t('dash.cm_dis_roles_ph') %></span>
+                                                        </div>
+                                                        <svg class="svg-icon select-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path opacity="0.4" d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z" fill="currentColor"/><path d="M12 15.75C11.74 15.75 11.49 15.65 11.29 15.46L7.54 11.71C7.25 11.42 7.25 10.94 7.54 10.65C7.83 10.36 8.31 10.36 8.6 10.65L12 14.05L15.4 10.65C15.69 10.36 16.17 10.36 16.46 10.65C16.75 10.94 16.75 11.42 16.46 11.71L12.71 15.46C12.51 15.65 12.26 15.75 12 15.75Z" fill="currentColor"/></svg>
+                                                    </div>
+                                                    <div class="select-dropdown" id="dropdown-disabledRoles">
+                                                        <div class="dropdown-search">
+                                                            <input type="text" placeholder="<%= t('dash.cm_search_role') %>"
+                                                                oninput="filterSelectOptions('disabledRoles', this.value)">
+                                                        </div>
+                                                        <div class="dropdown-options">
+                                                            <% roles.forEach(r=> { %>
+                                                                <label class="dropdown-option-item"
+                                                                    data-id="<%= r.id %>" data-name="<%= r.name %>">
+                                                                    <input type="checkbox" value="<%= r.id %>"
+                                                                        onchange="handleSelectChange('disabledRoles')">
+                                                                    <span class="role-color-dot"
+                                                                          <%= r.color ? 'style="background-color: ' + r.color + ';"' : '' %>></span>
+                                                                    <span class="option-text-label">
+                                                                        <%= r.name %>
+                                                                    </span>
+                                                                </label>
+                                                                <% }) %>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div class="manage-field-group">
+                                                <label class="field-label"><%= t('dash.cm_allow_roles') %></label>
+                                                <div class="roles-custom-select" id="select-enabledRoles">
+                                                    <div class="select-box"
+                                                        onclick="toggleSelectDropdown('enabledRoles')">
+                                                        <div class="selected-chips" id="chips-enabledRoles">
+                                                            <span class="placeholder-text"><%= t('dash.cm_allow_roles_ph') %></span>
+                                                        </div>
+                                                        <svg class="svg-icon select-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path opacity="0.4" d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z" fill="currentColor"/><path d="M12 15.75C11.74 15.75 11.49 15.65 11.29 15.46L7.54 11.71C7.25 11.42 7.25 10.94 7.54 10.65C7.83 10.36 8.31 10.36 8.6 10.65L12 14.05L15.4 10.65C15.69 10.36 16.17 10.36 16.46 10.65C16.75 10.94 16.75 11.42 16.46 11.71L12.71 15.46C12.51 15.65 12.26 15.75 12 15.75Z" fill="currentColor"/></svg>
+                                                    </div>
+                                                    <div class="select-dropdown" id="dropdown-enabledRoles">
+                                                        <div class="dropdown-search">
+                                                            <input type="text" placeholder="<%= t('dash.cm_search_role') %>"
+                                                                oninput="filterSelectOptions('enabledRoles', this.value)">
+                                                        </div>
+                                                        <div class="dropdown-options">
+                                                            <% roles.forEach(r=> { %>
+                                                                <label class="dropdown-option-item"
+                                                                    data-id="<%= r.id %>" data-name="<%= r.name %>">
+                                                                    <input type="checkbox" value="<%= r.id %>"
+                                                                        onchange="handleSelectChange('enabledRoles')">
+                                                                    <span class="role-color-dot"
+                                                                          <%= r.color ? 'style="background-color: ' + r.color + ';"' : '' %>></span>
+                                                                    <span class="option-text-label">
+                                                                        <%= r.name %>
+                                                                    </span>
+                                                                </label>
+                                                                <% }) %>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="manage-grid">
+                                            <div class="manage-field-group">
+                                                <label class="field-label"><%= t('dash.cm_dis_ch') %></label>
+                                                <div class="roles-custom-select" id="select-disabledChannels">
+                                                    <div class="select-box"
+                                                        onclick="toggleSelectDropdown('disabledChannels')">
+                                                        <div class="selected-chips" id="chips-disabledChannels">
+                                                            <span class="placeholder-text"><%= t('dash.cm_dis_ch_ph') %></span>
+                                                        </div>
+                                                        <svg class="svg-icon select-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path opacity="0.4" d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z" fill="currentColor"/><path d="M12 15.75C11.74 15.75 11.49 15.65 11.29 15.46L7.54 11.71C7.25 11.42 7.25 10.94 7.54 10.65C7.83 10.36 8.31 10.36 8.6 10.65L12 14.05L15.4 10.65C15.69 10.36 16.17 10.36 16.46 10.65C16.75 10.94 16.75 11.42 16.46 11.71L12.71 15.46C12.51 15.65 12.26 15.75 12 15.75Z" fill="currentColor"/></svg>
+                                                    </div>
+                                                    <div class="select-dropdown" id="dropdown-disabledChannels">
+                                                        <div class="dropdown-search">
+                                                            <input type="text" placeholder="<%= t('dash.cm_search_ch') %>"
+                                                                oninput="filterSelectOptions('disabledChannels', this.value)">
+                                                        </div>
+                                                        <div class="dropdown-options">
+                                                            <% channels.forEach(c=> { %>
+                                                                <label class="dropdown-option-item"
+                                                                    data-id="<%= c.id %>" data-name="<%= c.name %>">
+                                                                    <input type="checkbox" value="<%= c.id %>"
+                                                                        onchange="handleSelectChange('disabledChannels')">
+                                                                    <span class="option-text-label">#<%= c.name %>
+                                                                            </span>
+                                                                </label>
+                                                                <% }) %>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div class="manage-field-group">
+                                                <label class="field-label"><%= t('dash.cm_allow_ch') %></label>
+                                                <div class="roles-custom-select" id="select-enabledChannels">
+                                                    <div class="select-box"
+                                                        onclick="toggleSelectDropdown('enabledChannels')">
+                                                        <div class="selected-chips" id="chips-enabledChannels">
+                                                            <span class="placeholder-text"><%= t('dash.cm_allow_ch_ph') %></span>
+                                                        </div>
+                                                        <svg class="svg-icon select-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path opacity="0.4" d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z" fill="currentColor"/><path d="M12 15.75C11.74 15.75 11.49 15.65 11.29 15.46L7.54 11.71C7.25 11.42 7.25 10.94 7.54 10.65C7.83 10.36 8.31 10.36 8.6 10.65L12 14.05L15.4 10.65C15.69 10.36 16.17 10.36 16.46 10.65C16.75 10.94 16.75 11.42 16.46 11.71L12.71 15.46C12.51 15.65 12.26 15.75 12 15.75Z" fill="currentColor"/></svg>
+                                                    </div>
+                                                    <div class="select-dropdown" id="dropdown-enabledChannels">
+                                                        <div class="dropdown-search">
+                                                            <input type="text" placeholder="<%= t('dash.cm_search_ch') %>"
+                                                                oninput="filterSelectOptions('enabledChannels', this.value)">
+                                                        </div>
+                                                        <div class="dropdown-options">
+                                                            <% channels.forEach(c=> { %>
+                                                                <label class="dropdown-option-item"
+                                                                    data-id="<%= c.id %>" data-name="<%= c.name %>">
+                                                                    <input type="checkbox" value="<%= c.id %>"
+                                                                        onchange="handleSelectChange('enabledChannels')">
+                                                                    <span class="option-text-label">#<%= c.name %>
+                                                                            </span>
+                                                                </label>
+                                                                <% }) %>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="toggles-card-section">
+                                            <% if (hasPrefix) { %>
+                                                <div class="toggle-row">
+                                                    <div class="toggle-text-col">
+                                                        <span class="toggle-main-label"><%= t('dash.cm_del_inv_t') %></span>
+                                                        <p class="toggle-sub-label"><%= t('dash.cm_del_inv_d') %></p>
+                                                    </div>
+                                                    <label class="premium-switch">
+                                                        <input type="checkbox" id="autoDeleteInvocation"
+                                                            <%=commandConfig.autoDeleteInvocation ? 'checked' : '' %>>
+                                                        <span class="premium-slider"></span>
+                                                    </label>
+                                                </div>
+                                                <% } %>
+
+                                                    <div class="toggle-row">
+                                                        <div class="toggle-text-col">
+                                                            <span class="toggle-main-label"><%= t('dash.cm_del_rep_t') %></span>
+                                                            <p class="toggle-sub-label"><%= t('dash.cm_del_rep_d') %></p>
+                                                        </div>
+                                                        <label class="premium-switch">
+                                                            <input type="checkbox" id="autoDeleteReply"
+                                                                onchange="toggleDurationInput(this.checked)"
+                                                                <%=commandConfig.autoDeleteReply ? 'checked' : '' %>>
+                                                            <span class="premium-slider"></span>
+                                                        </label>
+                                                    </div>
+
+                                                     <div class="duration-wrapper" id="duration-input-wrapper"
+                                                         <%- 'style="display: ' + (commandConfig.autoDeleteReply ? 'flex' : 'none') + ';"' %>>
+                                                        <label class="duration-label"><%= t('dash.cm_del_dur') %></label>
+                                                        <input type="number" id="autoDeleteReplyDuration" min="1"
+                                                            max="3600"
+                                                            value="<%= commandConfig.autoDeleteReplyDuration || 5 %>"
+                                                            class="duration-input">
+                                                    </div>
+                                        </div>
+
+                                        <div class="manage-footer">
+                                            <a href="/dashboard/commands" class="btn-cancel-action"><%= t('dash.cm_cancel') %></a>
+                                            <button type="submit" class="btn-save-action" id="save-settings-btn">
+                                                <span class="save-btn-text"><%= t('dash.cm_save') %></span>
+                                                <div class="save-spinner" id="save-spinner"></div>
+                                            </button>
+                                        </div>
+                            </form>
+                        </div>
+
+                    </div>
+                </div>
+        </div>
+
+        <%- include('partials/scripts') %>
+
+            <script>
+        (function() {
+            if (window.checkNotifications) window.checkNotifications();
+
+            const formEl = document.getElementById('command-manage-form');
+            let currentAliases = JSON.parse(formEl.dataset.aliases || '[]');
+            const originalConfig = JSON.parse(formEl.dataset.config || '{}');
+
+            function renderAliasTags() {
+                const container = document.getElementById('tags-list-container');
+                if (!container) return;
+                container.innerHTML = '';
+                currentAliases.forEach((alias, index) => {
+                    const item = document.createElement('div');
+                    item.className = 'tag-item';
+                    item.innerHTML = `${alias} <span onclick="window.__removeAlias(${index})" style="cursor: pointer; display: inline-flex; align-items: center; justify-content: center; opacity: 0.7; transition: opacity 0.2s;" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0.7">${window.getSvgIcon('times')}</span>`;
+                    container.appendChild(item);
+                });
+            }
+
+            window.__removeAlias = function(index) {
+                currentAliases.splice(index, 1);
+                renderAliasTags();
+            };
+
+            const aliasInput = document.getElementById('alias-text-input');
+            if (aliasInput) {
+                aliasInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ',') {
+                        e.preventDefault();
+                        const val = e.target.value.trim().toLowerCase();
+                        if (val && !currentAliases.includes(val)) {
+                            currentAliases.push(val);
+                            renderAliasTags();
+                        }
+                        e.target.value = '';
+                    } else if (e.key === 'Backspace' && e.target.value === '') {
+                        if (currentAliases.length > 0) {
+                            currentAliases.pop();
+                            renderAliasTags();
+                        }
+                    }
+                });
+                renderAliasTags();
+            }
+
+            window.focusAliasInput = function() {
+                if (aliasInput) aliasInput.focus();
+            };
+
+            window.toggleDurationInput = function(checked) {
+                const wrapper = document.getElementById('duration-input-wrapper');
+                if (wrapper) wrapper.style.display = checked ? 'flex' : 'none';
+            };
+
+            window.toggleSelectDropdown = function(key, ev) {
+                if (ev) ev.stopPropagation();
+                else if (window.event) window.event.stopPropagation();
+                const el = document.getElementById(`select-${key}`);
+                if (!el) return;
+                const wasActive = el.classList.contains('active');
+                document.querySelectorAll('.roles-custom-select').forEach(sel => sel.classList.remove('active'));
+                if (!wasActive) {
+                    el.classList.add('active');
+                    const searchInput = el.querySelector('.dropdown-search input');
+                    if (searchInput) {
+                        searchInput.value = '';
+                        el.querySelectorAll('.dropdown-option-item').forEach(o => {
+                            o.style.removeProperty('display');
+                            o.classList.remove('search-hidden');
+                        });
+                        setTimeout(() => searchInput.focus(), 60);
+                    }
+                }
+            };
+
+            document.addEventListener('click', (e) => {
+                if (!e.target.closest('.roles-custom-select')) {
+                    document.querySelectorAll('.roles-custom-select').forEach(sel => sel.classList.remove('active'));
+                }
+            });
+
+            window.filterSelectOptions = function(key, val) {
+                const rawFilter = (val || '').toLowerCase().trim();
+                const cleanFilter = window.cleanSearchString ? window.cleanSearchString(val) : rawFilter;
+                const dropdown = document.getElementById(`dropdown-${key}`);
+                if (!dropdown) return;
+                let visibleCount = 0;
+                dropdown.querySelectorAll('.dropdown-option-item').forEach(opt => {
+                    const name = opt.dataset.name || opt.textContent || '';
+                    const rawName = name.toLowerCase();
+                    const cleanName = window.cleanSearchString ? window.cleanSearchString(name) : rawName;
+                    const matches = !rawFilter || 
+                                    rawName.includes(rawFilter) || 
+                                    cleanName.includes(cleanFilter) ||
+                                    cleanName.replace(/\s+/g, '').includes(cleanFilter.replace(/\s+/g, ''));
+                    if (matches) {
+                        opt.style.setProperty('display', 'flex', 'important');
+                        opt.classList.remove('search-hidden');
+                        visibleCount++;
+                    } else {
+                        opt.style.setProperty('display', 'none', 'important');
+                        opt.classList.add('search-hidden');
+                    }
+                });
+            };
+
+            window.handleSelectChange = function(key) {
+                const el = document.getElementById(`select-${key}`);
+                const chipsContainer = document.getElementById(`chips-${key}`);
+                const checkboxes = el.querySelectorAll('.dropdown-options input[type="checkbox"]');
+                
+                const isRole = key.includes('Roles');
+                const placeholderText = isRole ? "<%= t('dash.cm_ph_roles') %>" : "<%= t('dash.cm_ph_ch') %>";
+                
+                chipsContainer.innerHTML = '';
+                let selectedCount = 0;
+
+                checkboxes.forEach(cb => {
+                    if (cb.checked) {
+                        selectedCount++;
+                        const optionItem = cb.closest('.dropdown-option-item');
+                        const name = optionItem.dataset.name;
+                        const colorDot = optionItem.querySelector('.role-color-dot');
+
+                        const chip = document.createElement('div');
+                        chip.className = 'selected-chip';
+                        
+                        if (colorDot) {
+                            const dotClone = colorDot.cloneNode(true);
+                            chip.appendChild(dotClone);
+                        }
+
+                        const textSpan = document.createElement('span');
+                        textSpan.textContent = isRole ? name : `#${name}`;
+                        chip.appendChild(textSpan);
+
+                        const removeIcon = document.createElement('span');
+                        removeIcon.style.cursor = 'pointer';
+                        removeIcon.style.display = 'inline-flex';
+                        removeIcon.style.alignItems = 'center';
+                        removeIcon.style.justifyContent = 'center';
+                        removeIcon.style.transition = 'opacity 0.2s';
+                        removeIcon.style.opacity = '0.7';
+                        removeIcon.onmouseover = () => removeIcon.style.opacity = '1';
+                        removeIcon.onmouseout = () => removeIcon.style.opacity = '0.7';
+                        removeIcon.innerHTML = window.getSvgIcon('times');
+                        removeIcon.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            cb.checked = false;
+                            window.handleSelectChange(key);
+                        });
+                        chip.appendChild(removeIcon);
+                        chipsContainer.appendChild(chip);
+                    }
+                });
+
+                if (selectedCount === 0) {
+                    const span = document.createElement('span');
+                    span.className = 'placeholder-text';
+                    span.textContent = placeholderText;
+                    chipsContainer.appendChild(span);
+                }
+            };
+
+            function populateMultiselect(key, valuesArray) {
+                const el = document.getElementById(`select-${key}`);
+                if (!el) return;
+                const checkboxes = el.querySelectorAll('.dropdown-options input[type="checkbox"]');
+                checkboxes.forEach(cb => {
+                    cb.checked = valuesArray.includes(cb.value);
+                });
+                window.handleSelectChange(key);
+            }
+
+            function getSelectedValues(key) {
+                const el = document.getElementById(`select-${key}`);
+                if (!el) return [];
+                const checkboxes = el.querySelectorAll('.dropdown-options input[type="checkbox"]');
+                const selected = [];
+                checkboxes.forEach(cb => {
+                    if (cb.checked) selected.push(cb.value);
+                });
+                return selected;
+            }
+
+            ['disabledRoles', 'enabledRoles', 'disabledChannels', 'enabledChannels'].forEach(key => {
+                const values = originalConfig[key] || [];
+                populateMultiselect(key, values);
+            });
+
+            window.saveCommandSettings = async function(e) {
+                e.preventDefault();
+                const cmdName = document.getElementById('input-commandName').value;
+                const saveBtn = document.getElementById('save-settings-btn');
+                const spinner = document.getElementById('save-spinner');
+
+                saveBtn.disabled = true;
+                if (spinner) spinner.style.display = 'block';
+
+                const configData = {
+                    commandName: cmdName,
+                    disabledRoles: getSelectedValues('disabledRoles'),
+                    enabledRoles: getSelectedValues('enabledRoles'),
+                    disabledChannels: getSelectedValues('disabledChannels'),
+                    enabledChannels: getSelectedValues('enabledChannels'),
+                    autoDeleteInvocation: document.getElementById('autoDeleteInvocation') ? document.getElementById('autoDeleteInvocation').checked : false,
+                    autoDeleteReply: document.getElementById('autoDeleteReply').checked,
+                    autoDeleteReplyDuration: document.getElementById('autoDeleteReplyDuration').value
+                };
+
+                try {
+                    const configPromise = fetch('/dashboard/commands/config', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(configData)
+                    });
+
+                    let aliasPromise = Promise.resolve();
+                    const aliasInputBox = document.getElementById('alias-text-input');
+                    if (aliasInputBox) {
+                        aliasPromise = fetch('/dashboard/commands/alias', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                commandName: cmdName,
+                                aliases: currentAliases.join(',')
+                            })
+                        });
+                    }
+
+                    const [configRes, aliasRes] = await Promise.all([configPromise, aliasPromise]);
+
+                    if (configRes.ok && (!aliasRes || aliasRes.ok)) {
+                        window.location.href = '/dashboard/commands?success=1';
+                    } else {
+                        throw new Error();
+                    }
+                } catch(err) {
+                    Swal.fire({ icon: 'error', title: "<%= t('dash.cm_err_t') %>", text: "<%= t('dash.cm_err_d') %>" });
+                    saveBtn.disabled = false;
+                    if (spinner) spinner.style.display = 'none';
+                }
+            };
+        })();
+            </script>
+        <%- include('partials/command-palette') %>
+        <%- include('partials/notification-center') %>
+        <%- include('partials/scripts') %>
+    </body>
+
+</html>

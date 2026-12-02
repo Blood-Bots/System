@@ -1,0 +1,184 @@
+<div class="command-palette-backdrop" id="commandPaletteBackdrop" style="display: none;" aria-hidden="true">
+    <div class="command-palette-modal" id="commandPaletteModal" role="dialog" aria-modal="true" aria-label="Command Palette">
+        <div class="palette-input-bar">
+            <span class="palette-search-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path opacity="0.4" d="M11.5 21C16.7467 21 21 16.7467 21 11.5C21 6.25329 16.7467 2 11.5 2C6.25329 2 2 6.25329 2 11.5C2 16.7467 6.25329 21 11.5 21Z" fill="currentColor"/>
+<path d="M21.3005 22.0001C21.1205 22.0001 20.9405 21.9301 20.8105 21.8001L18.9505 19.9401C18.6805 19.6701 18.6805 19.2301 18.9505 18.9501C19.2205 18.6801 19.6605 18.6801 19.9405 18.9501L21.8005 20.8101C22.0705 21.0801 22.0705 21.5201 21.8005 21.8001C21.6605 21.9301 21.4805 22.0001 21.3005 22.0001Z" fill="currentColor"/>
+</svg></span>
+            <input type="text" id="commandPaletteInput" class="palette-input" placeholder="<%= t('dash.cp_placeholder') %>" autocomplete="off" spellcheck="false">
+            <div class="palette-close-hint">
+                <kbd>ESC</kbd>
+            </div>
+        </div>
+
+        <div class="palette-results" id="commandPaletteResults">
+            <div class="palette-group" data-group="pages">
+                <div class="palette-group-title"><%= t('dash.cp_group_views') %></div>
+                
+                <a href="/dashboard" class="palette-item" data-keywords="dashboard home overview رئيسية تحكم إحصائيات">
+                    <div class="palette-item-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M21.5 10.9V4.1C21.5 2.6 20.86 2 19.27 2H15.23C13.64 2 13 2.6 13 4.1V10.9C13 12.4 13.64 13 15.23 13H19.27C20.86 13 21.5 12.4 21.5 10.9Z" fill="currentColor"/>
+<path d="M11 13.1V19.9C11 21.4 10.36 22 8.77 22H4.73C3.14 22 2.5 21.4 2.5 19.9V13.1C2.5 11.6 3.14 11 4.73 11H8.77C10.36 11 11 11.6 11 13.1Z" fill="currentColor"/>
+<path opacity="0.4" d="M21.5 19.9V17.1C21.5 15.6 20.86 15 19.27 15H15.23C13.64 15 13 15.6 13 17.1V19.9C13 21.4 13.64 22 15.23 22H19.27C20.86 22 21.5 21.4 21.5 19.9Z" fill="currentColor"/>
+<path opacity="0.4" d="M11 6.9V4.1C11 2.6 10.36 2 8.77 2H4.73C3.14 2 2.5 2.6 2.5 4.1V6.9C2.5 8.4 3.14 9 4.73 9H8.77C10.36 9 11 8.4 11 6.9Z" fill="currentColor"/>
+</svg>
+                    </div>
+                    <div class="palette-item-body">
+                        <span class="palette-item-title"><%= t('dash.cp_v1_t') %></span>
+                        <span class="palette-item-desc"><%= t('dash.cp_v1_d') %></span>
+                    </div>
+                    <span class="palette-item-badge">Main</span>
+                </a>
+
+                <a href="/dashboard/roles" class="palette-item" data-keywords="roles permissions security رتب أمان صلاحيات سجن كتم">
+                    <div class="palette-item-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path opacity="0.4" d="M10.9608 2.10989L5.46078 4.16989C4.41078 4.56989 3.55078 5.80989 3.55078 6.93989V15.0399C3.55078 15.8499 4.08078 16.9199 4.73078 17.3999L10.2308 21.5099C11.2008 22.2399 12.7908 22.2399 13.7608 21.5099L19.2608 17.3999C19.9108 16.9099 20.4408 15.8499 20.4408 15.0399V6.93989C20.4408 5.81989 19.5808 4.56988 18.5308 4.17988L13.0308 2.11989C12.4708 1.89989 11.5308 1.89989 10.9608 2.10989Z" fill="currentColor"/>
+<path d="M14.5 10.5C14.5 9.12 13.38 8 12 8C10.62 8 9.5 9.12 9.5 10.5C9.5 11.62 10.24 12.55 11.25 12.87V15.5C11.25 15.91 11.59 16.25 12 16.25C12.41 16.25 12.75 15.91 12.75 15.5V12.87C13.76 12.55 14.5 11.62 14.5 10.5Z" fill="currentColor"/>
+</svg>
+                    </div>
+                    <div class="palette-item-body">
+                        <span class="palette-item-title"><%= t('dash.cp_v2_t') %></span>
+                        <span class="palette-item-desc"><%= t('dash.cp_v2_d') %></span>
+                    </div>
+                    <span class="palette-item-badge">Security</span>
+                </a>
+
+                <a href="/dashboard/settings" class="palette-item" data-keywords="settings config إعدادات قنوات بوت عامة">
+                    <div class="palette-item-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path opacity="0.4" d="M2 12.8799V11.1199C2 10.0799 2.85 9.21994 3.9 9.21994C5.71 9.21994 6.45 7.93994 5.54 6.36994C5.02 5.46994 5.33 4.29994 6.24 3.77994L7.97 2.78994C8.76 2.31994 9.78 2.59994 10.25 3.38994L10.36 3.57994C11.26 5.14994 12.74 5.14994 13.65 3.57994L13.76 3.38994C14.23 2.59994 15.25 2.31994 16.04 2.78994L17.77 3.77994C18.68 4.29994 18.99 5.46994 18.47 6.36994C17.56 7.93994 18.3 9.21994 20.11 9.21994C21.15 9.21994 22.01 10.0699 22.01 11.1199V12.8799C22.01 13.9199 21.16 14.7799 20.11 14.7799C18.3 14.7799 17.56 16.0599 18.47 17.6299C18.99 18.5399 18.68 19.6999 17.77 20.2199L16.04 21.2099C15.25 21.6799 14.23 21.3999 13.76 20.6099L13.65 20.4199C12.75 18.8499 11.27 18.8499 10.36 20.4199L10.25 20.6099C9.78 21.3999 8.76 21.6799 7.97 21.2099L6.24 20.2199C5.33 19.6999 5.02 18.5299 5.54 17.6299C6.45 16.0599 5.71 14.7799 3.9 14.7799C2.85 14.7799 2 13.9199 2 12.8799Z" fill="currentColor"/>
+<path d="M12 15.25C13.7949 15.25 15.25 13.7949 15.25 12C15.25 10.2051 13.7949 8.75 12 8.75C10.2051 8.75 8.75 10.2051 8.75 12C8.75 13.7949 10.2051 15.25 12 15.25Z" fill="currentColor"/>
+</svg>
+                    </div>
+                    <div class="palette-item-body">
+                        <span class="palette-item-title"><%= t('dash.cp_v3_t') %></span>
+                        <span class="palette-item-desc"><%= t('dash.cp_v3_d') %></span>
+                    </div>
+                    <span class="palette-item-badge">Config</span>
+                </a>
+
+                <a href="/dashboard/commands" class="palette-item" data-keywords="commands أوامر سلاش بريفيكس تعطيل">
+                    <div class="palette-item-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path opacity="0.4" d="M16.1898 2H7.81976C4.17976 2 2.00977 4.17 2.00977 7.81V16.18C2.00977 19.82 4.17976 21.99 7.81976 21.99H16.1898C19.8298 21.99 21.9998 19.82 21.9998 16.18V7.81C21.9998 4.17 19.8298 2 16.1898 2Z" fill="currentColor"/>
+<path d="M10.7496 14.1498H13.2596C13.7496 14.1498 14.1596 13.7498 14.1596 13.2498V10.7398C14.1596 10.2498 13.7596 9.83984 13.2596 9.83984H10.7496C10.2596 9.83984 9.84961 10.2398 9.84961 10.7398V13.2498C9.84961 13.7498 10.2496 14.1498 10.7496 14.1498Z" fill="currentColor"/>
+<path d="M7.79999 17.9999C8.78999 17.9999 9.59998 17.1899 9.59998 16.1999V15.3999C9.59998 14.8499 9.14998 14.3999 8.59998 14.3999H7.79999C6.80999 14.3999 6 15.2099 6 16.1999C6 17.1899 6.80999 17.9999 7.79999 17.9999Z" fill="currentColor"/>
+<path d="M7.79999 9.60001H8.59998C9.14998 9.60001 9.59998 9.15001 9.59998 8.60001V7.79999C9.59998 6.80999 8.78999 6 7.79999 6C6.80999 6 6 6.80999 6 7.79999C6 8.78999 6.80999 9.60001 7.79999 9.60001Z" fill="currentColor"/>
+<path d="M15.4004 9.60001H16.2004C17.1904 9.60001 18.0004 8.78999 18.0004 7.79999C18.0004 6.80999 17.1904 6 16.2004 6C15.2104 6 14.4004 6.80999 14.4004 7.79999V8.60001C14.4004 9.15001 14.8504 9.60001 15.4004 9.60001Z" fill="currentColor"/>
+<path d="M16.2004 17.9999C17.1904 17.9999 18.0004 17.1899 18.0004 16.1999C18.0004 15.2099 17.1904 14.3999 16.2004 14.3999H15.4004C14.8504 14.3999 14.4004 14.8499 14.4004 15.3999V16.1999C14.4004 17.1899 15.2104 17.9999 16.2004 17.9999Z" fill="currentColor"/>
+</svg>
+                    </div>
+                    <div class="palette-item-body">
+                        <span class="palette-item-title"><%= t('dash.cp_v4_t') %></span>
+                        <span class="palette-item-desc"><%= t('dash.cp_v4_d') %></span>
+                    </div>
+                    <span class="palette-item-badge">Commands</span>
+                </a>
+
+                <a href="/dashboard/tickets" class="palette-item" data-keywords="tickets support تذاكر دعم تقديم إعلانات">
+                    <div class="palette-item-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path opacity="0.4" d="M20.8391 13.1702C21.2291 13.1702 21.5391 12.8502 21.5391 12.4502V11.5702C21.5391 7.6402 20.3391 6.4502 16.4191 6.4502H10.1191V8.8802C10.5091 8.8802 10.8291 9.2002 10.8291 9.5902V12.2702C10.8291 12.6602 10.5091 12.9802 10.1191 12.9802V15.4902C10.5091 15.4902 10.8291 15.8102 10.8291 16.2002V18.8802C10.8291 19.2702 10.5091 19.5902 10.1191 19.5902V22.0002H16.4191C20.3391 22.0002 21.5391 20.8002 21.5391 16.8802C21.5391 16.4902 21.2291 16.1702 20.8391 16.1702C19.9991 16.1702 19.3291 15.5002 19.3291 14.6702C19.3291 13.8402 19.9991 13.1702 20.8391 13.1702Z" fill="currentColor"/>
+<path d="M7.5707 6.46C7.5807 6.46 7.5807 6.46 7.5707 6.46H7.5807H16.4107C16.4807 6.46 16.5507 6.46 16.6107 6.46C16.6007 6.44 16.6007 6.43 16.6007 6.41C16.5707 6.06 16.7107 5.72 16.9707 5.46C17.1007 5.33 17.1807 5.15 17.1807 4.96C17.1807 4.77 17.1007 4.59 16.9707 4.46L16.4207 3.9C15.4407 2.91 14.3607 2 13.1007 2C11.8507 2 10.7607 2.91 9.7807 3.9L7.2207 6.46C7.3307 6.46 7.4507 6.46 7.5707 6.46Z" fill="currentColor"/>
+<path d="M9.41094 9.58996V12.27C9.41094 12.66 9.73094 12.98 10.1209 12.98V15.49C9.73094 15.49 9.41094 15.81 9.41094 16.2V18.88C9.41094 19.27 9.73094 19.59 10.1209 19.59V22H7.58094C3.66094 22 2.46094 20.8 2.46094 16.88V16.45C2.46094 16.05 2.77094 15.74 3.16094 15.74C4.00094 15.74 4.67094 15.06 4.67094 14.23C4.67094 13.4 4.00094 12.72 3.16094 12.72C2.77094 12.72 2.46094 12.41 2.46094 12.01V11.58C2.46094 7.64996 3.66094 6.45996 7.58094 6.45996H10.1109V8.88996C9.73094 8.88996 9.41094 9.20996 9.41094 9.58996Z" fill="currentColor"/>
+</svg>
+                    </div>
+                    <div class="palette-item-body">
+                        <span class="palette-item-title"><%= t('dash.cp_v5_t') %></span>
+                        <span class="palette-item-desc"><%= t('dash.cp_v5_d') %></span>
+                    </div>
+                    <span class="palette-item-badge">Tickets</span>
+                </a>
+
+                <a href="/dashboard/auto-replies" class="palette-item" data-keywords="auto replies ردود ذكية تلقائي استجابة">
+                    <div class="palette-item-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path opacity="0.4" d="M8.5 18.9697H8C4 18.9697 2 17.9697 2 12.9697V7.96973C2 3.96973 4 1.96973 8 1.96973H16C20 1.96973 22 3.96973 22 7.96973V12.9697C22 16.9697 20 18.9697 16 18.9697H15.5C15.19 18.9697 14.89 19.1198 14.7 19.3698L13.2 21.3698C12.54 22.2498 11.46 22.2498 10.8 21.3698L9.29999 19.3698C9.13999 19.1498 8.78 18.9697 8.5 18.9697Z" fill="currentColor"/>
+<path d="M7.99945 13.4502C7.80945 13.4502 7.61945 13.3801 7.46945 13.2301L5.46945 11.2301C5.17945 10.9401 5.17945 10.4601 5.46945 10.1701L7.46945 8.17014C7.75945 7.88014 8.23945 7.88014 8.52945 8.17014C8.81945 8.46014 8.81945 8.94013 8.52945 9.23013L7.05945 10.7002L8.52945 12.1701C8.81945 12.4601 8.81945 12.9401 8.52945 13.2301C8.37945 13.3801 8.18945 13.4502 7.99945 13.4502Z" fill="currentColor"/>
+<path d="M15.9995 13.4502C15.8095 13.4502 15.6195 13.3801 15.4695 13.2301C15.1795 12.9401 15.1795 12.4601 15.4695 12.1701L16.9395 10.7002L15.4695 9.23013C15.1795 8.94013 15.1795 8.46014 15.4695 8.17014C15.7595 7.88014 16.2395 7.88014 16.5295 8.17014L18.5295 10.1701C18.8195 10.4601 18.8195 10.9401 18.5295 11.2301L16.5295 13.2301C16.3795 13.3801 16.1895 13.4502 15.9995 13.4502Z" fill="currentColor"/>
+<path d="M11.0004 13.7798C10.9004 13.7798 10.8004 13.7597 10.7004 13.7197C10.3204 13.5597 10.1404 13.1197 10.3104 12.7297L12.3104 8.05975C12.4704 7.67975 12.9103 7.49973 13.3003 7.66973C13.6803 7.82973 13.8604 8.26972 13.6904 8.65972L11.6904 13.3298C11.5704 13.6098 11.2904 13.7798 11.0004 13.7798Z" fill="currentColor"/>
+</svg>
+                    </div>
+                    <div class="palette-item-body">
+                        <span class="palette-item-title"><%= t('dash.cp_v6_t') %></span>
+                        <span class="palette-item-desc"><%= t('dash.cp_v6_d') %></span>
+                    </div>
+                    <span class="palette-item-badge">Automation</span>
+                </a>
+
+                <a href="/dashboard/temp-voice" class="palette-item" data-keywords="temp voice رومات مؤقتة صوت تحكم غرف">
+                    <div class="palette-item-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path opacity="0.4" d="M19.1197 9.11986C18.7297 9.11986 18.4197 9.42986 18.4197 9.81986V11.3999C18.4197 14.9399 15.5397 17.8199 11.9997 17.8199C8.45969 17.8199 5.57969 14.9399 5.57969 11.3999V9.80986C5.57969 9.41986 5.26969 9.10986 4.87969 9.10986C4.48969 9.10986 4.17969 9.41986 4.17969 9.80986V11.3899C4.17969 15.4599 7.30969 18.8099 11.2997 19.1699V21.2999C11.2997 21.6899 11.6097 21.9999 11.9997 21.9999C12.3897 21.9999 12.6997 21.6899 12.6997 21.2999V19.1699C16.6797 18.8199 19.8197 15.4599 19.8197 11.3899V9.80986C19.8097 9.42986 19.4997 9.11986 19.1197 9.11986Z" fill="currentColor"/>
+<path d="M12.0001 2C9.56008 2 7.58008 3.98 7.58008 6.42V11.54C7.58008 13.98 9.56008 15.96 12.0001 15.96C14.4401 15.96 16.4201 13.98 16.4201 11.54V6.42C16.4201 3.98 14.4401 2 12.0001 2ZM13.3101 8.95C13.2401 9.21 13.0101 9.38 12.7501 9.38C12.7001 9.38 12.6501 9.37 12.6001 9.36C12.2101 9.25 11.8001 9.25 11.4101 9.36C11.0901 9.45 10.7801 9.26 10.7001 8.95C10.6101 8.64 10.8001 8.32 11.1101 8.24C11.7001 8.08 12.3201 8.08 12.9101 8.24C13.2101 8.32 13.3901 8.64 13.3101 8.95ZM13.8401 7.01C13.7501 7.25 13.5301 7.39 13.2901 7.39C13.2201 7.39 13.1601 7.38 13.0901 7.36C12.3901 7.1 11.6101 7.1 10.9101 7.36C10.6101 7.47 10.2701 7.31 10.1601 7.01C10.0501 6.71 10.2101 6.37 10.5101 6.27C11.4701 5.92 12.5301 5.92 13.4901 6.27C13.7901 6.38 13.9501 6.71 13.8401 7.01Z" fill="currentColor"/>
+</svg>
+                    </div>
+                    <div class="palette-item-body">
+                        <span class="palette-item-title"><%= t('dash.cp_v7_t') %></span>
+                        <span class="palette-item-desc"><%= t('dash.cp_v7_d') %></span>
+                    </div>
+                    <span class="palette-item-badge">Voice</span>
+                </a>
+
+                <a href="/dashboard/logs" class="palette-item" data-keywords="logs سجلات تدقيق أحداث تفاعل">
+                    <div class="palette-item-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path opacity="0.4" d="M21 7V17C21 20 19.5 22 16 22H8C4.5 22 3 20 3 17V7C3 4 4.5 2 8 2H16C19.5 2 21 4 21 7Z" fill="currentColor"/>
+<path d="M18.5 9.25H16.5C14.98 9.25 13.75 8.02 13.75 6.5V4.5C13.75 4.09 14.09 3.75 14.5 3.75C14.91 3.75 15.25 4.09 15.25 4.5V6.5C15.25 7.19 15.81 7.75 16.5 7.75H18.5C18.91 7.75 19.25 8.09 19.25 8.5C19.25 8.91 18.91 9.25 18.5 9.25Z" fill="currentColor"/>
+<path d="M12 13.75H8C7.59 13.75 7.25 13.41 7.25 13C7.25 12.59 7.59 12.25 8 12.25H12C12.41 12.25 12.75 12.59 12.75 13C12.75 13.41 12.41 13.75 12 13.75Z" fill="currentColor"/>
+<path d="M16 17.75H8C7.59 17.75 7.25 17.41 7.25 17C7.25 16.59 7.59 16.25 8 16.25H16C16.41 16.25 16.75 16.59 16.75 17C16.75 17.41 16.41 17.75 16 17.75Z" fill="currentColor"/>
+</svg>
+                    </div>
+                    <div class="palette-item-body">
+                        <span class="palette-item-title"><%= t('dash.cp_v8_t') %></span>
+                        <span class="palette-item-desc"><%= t('dash.cp_v8_d') %></span>
+                    </div>
+                    <span class="palette-item-badge">Audit</span>
+                </a>
+            </div>
+
+            <div class="palette-group" data-group="actions">
+                <div class="palette-group-title"><%= t('dash.cp_group_actions') %></div>
+
+                <a href="/dashboard/auto-replies/add" class="palette-item" data-keywords="create add reply جديد رد إضافة">
+                    <div class="palette-item-icon action-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path opacity="0.4" d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z" fill="currentColor"/>
+                            <path d="M12 7.75C12.41 7.75 12.75 8.09 12.75 8.5V11.25H15.5C15.91 11.25 16.25 11.59 16.25 12C16.25 12.41 15.91 12.75 15.5 12.75H12.75V15.5C12.75 15.91 12.41 16.25 12 16.25C11.59 16.25 11.25 15.91 11.25 15.5V12.75H8.5C8.09 12.75 7.75 12.41 7.75 12C7.75 11.59 8.09 11.25 8.5 11.25H11.25V8.5C11.25 8.09 11.59 7.75 12 7.75Z" fill="currentColor"/>
+                        </svg>
+                    </div>
+                    <div class="palette-item-body">
+                        <span class="palette-item-title"><%= t('dash.cp_a1_t') %></span>
+                        <span class="palette-item-desc"><%= t('dash.cp_a1_d') %></span>
+                    </div>
+                    <span class="palette-item-badge action-badge">Action</span>
+                </a>
+
+                <a href="/dashboard/roles#protection-roles" class="palette-item" data-keywords="sync prison سجن مزامنة فحص">
+                    <div class="palette-item-icon action-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path opacity="0.4" d="M10.9608 2.10989L5.46078 4.16989C4.41078 4.56989 3.55078 5.80989 3.55078 6.93989V15.0399C3.55078 15.8499 4.08078 16.9199 4.73078 17.3999L10.2308 21.5099C11.2008 22.2399 12.7908 22.2399 13.7608 21.5099L19.2608 17.3999C19.9108 16.9099 20.4408 15.8499 20.4408 15.0399V6.93989C20.4408 5.81989 19.5808 4.56988 18.5308 4.17988L13.0308 2.11989C12.4708 1.89989 11.5308 1.89989 10.9608 2.10989Z" fill="currentColor"/>
+                            <path d="M14.5 10.5C14.5 9.12 13.38 8 12 8C10.62 8 9.5 9.12 9.5 10.5C9.5 11.62 10.24 12.55 11.25 12.87V15.5C11.25 15.91 11.59 16.25 12 16.25C12.41 16.25 12.75 15.91 12.75 15.5V12.87C13.76 12.55 14.5 11.62 14.5 10.5Z" fill="currentColor"/>
+                        </svg>
+                    </div>
+                    <div class="palette-item-body">
+                        <span class="palette-item-title"><%= t('dash.cp_a2_t') %></span>
+                        <span class="palette-item-desc"><%= t('dash.cp_a2_d') %></span>
+                    </div>
+                    <span class="palette-item-badge action-badge">Security</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="palette-footer">
+            <div class="palette-shortcuts-hint">
+                <span><kbd>↑</kbd><kbd>↓</kbd> <%= t('dash.cp_nav') %></span>
+                <span><kbd>ENTER</kbd> <%= t('dash.cp_enter') %></span>
+                <span><kbd>ESC</kbd> <%= t('dash.cp_esc') %></span>
+            </div>
+            <div class="palette-brand-tag"><%= (typeof serverNameEn !== 'undefined' ? serverNameEn : 'Blood').toUpperCase() %> SYSTEM CORE</div>
+        </div>
+    </div>
+</div>

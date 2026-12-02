@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="<%= typeof lang !== 'undefined' ? lang : 'ar' %>" dir="<%= typeof dir !== 'undefined' ? dir : 'rtl' %>">
+<%- include('partials/head', { title: t('dash.sp_head') + ' | ' + (typeof serverNameEn !== 'undefined' ? serverNameEn : 'Blood') + ' System' }) %>
+<%- include('partials/iconsax-helper') %>
+<%
+    const safeUser = typeof user !== 'undefined' && user ? user : { username: 'Ammar', globalName: 'Ammar System' };
+    const safeGuildName = typeof guildName !== 'undefined' && guildName ? guildName : (typeof serverNameEn !== 'undefined' ? serverNameEn + ' Server' : 'Blood Server');
+%>
+<body>
+    <div class="app-container">
+        <%- include('partials/sidebar', { active: 'stylepack' }) %>
+
+        <div class="main-wrapper">
+            <%- include('partials/topbar', { title: t('dash.sp_topbar') }) %>
+
+            <main class="content-area">
+                <div class="stylepack-hero-card">
+                    <div class="stylepack-hero-content">
+                        <div class="stylepack-hero-badge">
+                            <span class="pulse-indicator"></span>
+                            <span class="en-num"><%= (typeof serverNameEn !== 'undefined' ? serverNameEn : 'Blood').toUpperCase() %> SYSTEM &bull; DESIGN TOKENS v2.4</span>
+                        </div>
+                        <h1><%= t('dash.sp_title') %></h1>
+                        <p><%= t('dash.sp_subtitle', { serverName: (typeof serverNameEn !== 'undefined' ? serverNameEn : 'Blood').toUpperCase() }) %></p>
+                    </div>
+                </div>
+
+                <section class="stylepack-section">
+                    <div class="stylepack-section-head">
+                        <h3><%= t('dash.sp_s1_t') %></h3>
+                        <p><%= t('dash.sp_s1_d') %></p>
+                    </div>
+                    <div class="token-grid">
+                        <div class="token-card">
+                            <div class="token-swatch" style="background: #090a0c; border: 1px solid rgba(255,255,255,0.1);"></div>
+                            <div class="token-info">
+                                <span class="token-name">Canvas Root</span>
+                                <span class="token-hex en-num">#090a0c</span>
+                                <span class="token-desc"><%= t('dash.sp_t1') %></span>
+                            </div>
+                        </div>
+                        <div class="token-card">
+                            <div class="token-swatch" style="background: #121316; border: 1px solid rgba(255,255,255,0.1);"></div>
+                            <div class="token-info">
+                                <span class="token-name">Surface Default</span>
+                                <span class="token-hex en-num">#121316</span>
+                                <span class="token-desc"><%= t('dash.sp_t2') %></span>
+                            </div>
+                        </div>
+                        <div class="token-card">
+                            <div class="token-swatch" style="background: #18191e; border: 1px solid rgba(255,255,255,0.1);"></div>
+                            <div class="token-info">
+                                <span class="token-name">Surface Elevated</span>
+                                <span class="token-hex en-num">#18191e</span>
+                                <span class="token-desc"><%= t('dash.sp_t3') %></span>
+                            </div>
+                        </div>
+                        <div class="token-card">
+                            <div class="token-swatch" style="background: #272830; border: 1px solid rgba(255,255,255,0.1);"></div>
+                            <div class="token-info">
+                                <span class="token-name">Surface Active</span>
+                                <span class="token-hex en-num">#272830</span>
+                                <span class="token-desc"><%= t('dash.sp_t4') %></span>
+                            </div>
+                        </div>
+                        <div class="token-card">
+                            <div class="token-swatch" style="background: #ffffff;"></div>
+                            <div class="token-info">
+                                <span class="token-name">Text Primary</span>
+                                <span class="token-hex en-num">#ffffff</span>
+                                <span class="token-desc"><%= t('dash.sp_t5') %></span>
+                            </div>
+                        </div>
+                        <div class="token-card">
+                            <div class="token-swatch" style="background: #d4d4d8;"></div>
+                            <div class="token-info">
+                                <span class="token-name">Text Secondary</span>
+                                <span class="token-hex en-num">#d4d4d8</span>
+                                <span class="token-desc"><%= t('dash.sp_t6') %></span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="stylepack-section">
+                    <div class="stylepack-section-head">
+                        <h3><%= t('dash.sp_s2_t') %></h3>
+                        <p><%= t('dash.sp_s2_d') %></p>
+                    </div>
+                    <div class="component-showcase-box">
+                        <div class="showcase-row">
+                            <div class="showcase-item">
+                                <span class="showcase-label"><%= t('dash.sp_b1_l') %></span>
+                                <button type="button" class="btn btn-primary">
+                                    <%- getIconsaxHelper('arrow-circle-right', 'width: 16px; height: 16px;') %>
+                                    <span><%= t('dash.sp_b1_t') %></span>
+                                </button>
+                            </div>
+                            <div class="showcase-item">
+                                <span class="showcase-label"><%= t('dash.sp_b2_l') %></span>
+                                <button type="button" class="btn btn-secondary">
+                                    <%- getIconsaxHelper('document-text-1', 'width: 16px; height: 16px;') %>
+                                    <span><%= t('dash.sp_b2_t') %></span>
+                                </button>
+                            </div>
+                            <div class="showcase-item">
+                                <span class="showcase-label"><%= t('dash.sp_b3_l') %></span>
+                                <button type="button" class="btn btn-outline">
+                                    <span><%= t('dash.sp_b3_t') %></span>
+                                </button>
+                            </div>
+                            <div class="showcase-item">
+                                <span class="showcase-label"><%= t('dash.sp_b4_l') %></span>
+                                <button type="button" class="btn btn-danger">
+                                    <%- getIconsaxHelper('trash', 'width: 16px; height: 16px;') %>
+                                    <span><%= t('dash.sp_b4_t') %></span>
+                                </button>
+                            </div>
+                            <div class="showcase-item">
+                                <span class="showcase-label"><%= t('dash.sp_b5_l') %></span>
+                                <button type="button" class="btn btn-icon" title="<%= t('dash.sp_b5_tt') %>">
+                                    <%- getIconsaxHelper('activity', 'width: 16px; height: 16px;') %>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="stylepack-section">
+                    <div class="stylepack-section-head">
+                        <h3><%= t('dash.sp_s3_t') %></h3>
+                        <p><%= t('dash.sp_s3_d') %></p>
+                    </div>
+                    <div class="component-showcase-box">
+                        <div class="form-grid-sample">
+                            <div class="form-group-sample">
+                                <label class="form-label-sample"><%= t('dash.sp_f1_l') %></label>
+                                <input type="text" class="input-sample" placeholder="<%= t('dash.sp_f1_ph') %>" value="Senior Moderator">
+                                <span class="form-hint-sample"><%= t('dash.sp_f1_h') %></span>
+                            </div>
+
+                            <div class="form-group-sample">
+                                <label class="form-label-sample"><%= t('dash.sp_f2_l') %></label>
+                                <div class="search-sample-wrapper">
+                                    <%- getIconsaxHelper('search-normal-1', 'width: 16px; height: 16px;') %>
+                                    <input type="text" class="input-sample with-icon" placeholder="<%= t('dash.sp_f2_ph') %>">
+                                    <kbd class="kbd-badge en-num">Ctrl + K</kbd>
+                                </div>
+                            </div>
+
+                            <div class="form-group-sample">
+                                <label class="form-label-sample"><%= t('dash.sp_f3_l') %></label>
+                                <select class="select-sample">
+                                    <option><%= t('dash.sp_f3_o1') %></option>
+                                    <option><%= t('dash.sp_f3_o2') %></option>
+                                    <option><%= t('dash.sp_f3_o3') %>
+                                </select>
+                            </div>
+
+                            <div class="form-group-sample">
+                                <label class="form-label-sample"><%= t('dash.sp_f4_l') %></label>
+                                <div class="switches-row">
+                                    <label class="toggle-switch-sample">
+                                        <input type="checkbox" checked>
+                                        <span class="toggle-slider"></span>
+                                        <span class="toggle-text"><%= t('dash.sp_f4_t1') %></span>
+                                    </label>
+                                    <label class="toggle-switch-sample">
+                                        <input type="checkbox">
+                                        <span class="toggle-slider"></span>
+                                        <span class="toggle-text"><%= t('dash.sp_f4_t2') %></span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="stylepack-section">
+                    <div class="stylepack-section-head">
+                        <h3><%= t('dash.sp_s4_t') %></h3>
+                        <p><%= t('dash.sp_s4_d') %></p>
+                    </div>
+                    <div class="component-showcase-box">
+                        <div class="badges-row-sample">
+                            <div class="badge-item-sample">
+                                <span class="sample-tag-title"><%= t('dash.sp_tag1') %></span>
+                                <div class="pills-cluster">
+                                    <span class="metric-foot-tag en-num">Active Cache</span>
+                                    <span class="metric-foot-tag en-num">Net Influx</span>
+                                    <span class="metric-foot-tag en-num">High Throughput</span>
+                                    <span class="metric-foot-tag en-num">Active Core</span>
+                                </div>
+                            </div>
+                            <div class="badge-item-sample">
+                                <span class="sample-tag-title"><%= t('dash.sp_tag2') %></span>
+                                <div class="pills-cluster">
+                                    <span class="metric-pill-trend up en-num">+12.4% &uarr;</span>
+                                    <span class="metric-pill-trend down en-num">-3.2% &darr;</span>
+                                    <span class="metric-pill-trend up en-num">Live Stream</span>
+                                    <span class="metric-pill-trend up en-num">Online</span>
+                                </div>
+                            </div>
+                            <div class="badge-item-sample">
+                                <span class="sample-tag-title"><%= t('dash.sp_tag3') %></span>
+                                <div class="pills-cluster">
+                                    <span class="dual-pill join"><%= t('dash.sp_join') %></span>
+                                    <span class="dual-pill leave"><%= t('dash.sp_leave') %></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="stylepack-section">
+                    <div class="stylepack-section-head">
+                        <h3><%= t('dash.sp_s5_t') %></h3>
+                        <p><%= t('dash.sp_s5_d') %></p>
+                    </div>
+                    <div class="table-container-sample">
+                        <table class="stylepack-table">
+                            <thead>
+                                <tr>
+                                    <th><%= t('dash.sp_th1') %></th>
+                                    <th><%= t('dash.sp_th2') %></th>
+                                    <th><%= t('dash.sp_th3') %></th>
+                                    <th><%= t('dash.sp_th4') %></th>
+                                    <th><%= t('dash.sp_th5') %></th>
+                                    <th style="text-align: left;"><%= t('dash.sp_th6') %></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>
+                                        <div class="user-cell">
+                                            <div class="user-avatar-placeholder">A</div>
+                                            <div class="user-names">
+                                                <span class="uname">Ammar</span>
+                                                <span class="uid en-num">ID: 492019482910</span>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td><span class="action-tag"><%= t('dash.sp_r1_act') %></span></td>
+                                    <td><span class="role-pill">👑 Head of Security</span></td>
+                                    <td><span class="status-dot-active"><%= t('dash.sp_r1_st') %></span></td>
+                                    <td><span class="time-col en-num">2026-09-24 22:45</span></td>
+                                    <td style="text-align: left;">
+                                        <button class="btn btn-icon-sm" title="<%= t('dash.sp_details') %>">
+                                            <%- getIconsaxHelper('setting-2', 'width: 14px; height: 14px;') %>
+                                        </button>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>
+                                        <div class="user-cell">
+                                            <div class="user-avatar-placeholder">S</div>
+                                            <div class="user-names">
+                                                <span class="uname">Saad Al-Harbi</span>
+                                                <span class="uid en-num">ID: 819203910291</span>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td><span class="action-tag"><%= t('dash.sp_r2_act') %></span></td>
+                                    <td><span class="role-pill">👥 Verified Member</span></td>
+                                    <td><span class="status-dot-active"><%= t('dash.sp_r2_st') %></span></td>
+                                    <td><span class="time-col en-num">2026-09-24 22:30</span></td>
+                                    <td style="text-align: left;">
+                                        <button class="btn btn-icon-sm" title="<%= t('dash.sp_details') %>">
+                                            <%- getIconsaxHelper('setting-2', 'width: 14px; height: 14px;') %>
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="stylepack-section">
+                    <div class="stylepack-section-head">
+                        <h3><%= t('dash.sp_s6_t') %></h3>
+                        <p><%= t('dash.sp_s6_d') %></p>
+                    </div>
+                    <div class="alerts-stack">
+                        <div class="alert-box-sample info">
+                            <div class="alert-icon">
+                                <%- getIconsaxHelper('document-text-1', 'width: 18px; height: 18px;') %>
+                            </div>
+                            <div class="alert-content">
+                                <span class="alert-title"><%= t('dash.sp_al1_t') %></span>
+                                <p><%= t('dash.sp_al1_d') %></p>
+                            </div>
+                        </div>
+                        <div class="alert-box-sample warning">
+                            <div class="alert-icon">
+                                <%- getIconsaxHelper('shield-security', 'width: 18px; height: 18px;') %>
+                            </div>
+                            <div class="alert-content">
+                                <span class="alert-title"><%= t('dash.sp_al2_t') %></span>
+                                <p><%= t('dash.sp_al2_d') %></p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <style>
+        .stylepack-hero-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 28px 32px;
+            margin-bottom: 28px;
+        }
+        .stylepack-hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+            background: var(--bg-surface-elevated);
+            border: 1px solid var(--border);
+            padding: 3px 10px;
+            border-radius: var(--radius-sm);
+            margin-bottom: 12px;
+        }
+        .stylepack-hero-content h1 {
+            font-size: 1.45rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+        .stylepack-hero-content p {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            max-width: 850px;
+        }
+
+        .stylepack-section {
+            margin-bottom: 32px;
+        }
+        .stylepack-section-head {
+            margin-bottom: 14px;
+        }
+        .stylepack-section-head h3 {
+            font-size: 1.05rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+        .stylepack-section-head p {
+            font-size: 0.78rem;
+            color: var(--text-tertiary);
+        }
+
+        .token-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 14px;
+        }
+        .token-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 12px;
+        }
+        .token-swatch {
+            width: 100%;
+            height: 48px;
+            border-radius: var(--radius-sm);
+            margin-bottom: 10px;
+        }
+        .token-name {
+            display: block;
+            font-size: 0.82rem;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+        .token-hex {
+            display: block;
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: var(--text-tertiary);
+            margin-bottom: 4px;
+        }
+        .token-desc {
+            font-size: 0.72rem;
+            color: var(--text-tertiary);
+        }
+
+        .component-showcase-box {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 20px 24px;
+        }
+        .showcase-row {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        .showcase-item {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .showcase-label {
+            font-size: 0.72rem;
+            color: var(--text-tertiary);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: var(--radius-sm);
+            font-family: var(--font-arabic);
+            font-size: 0.82rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--t-fast);
+            border: 1px solid transparent;
+            outline: none;
+        }
+        .btn-primary {
+            background: #ffffff;
+            color: #090a0c;
+        }
+        .btn-primary:hover {
+            background: #e4e4e7;
+        }
+        .btn-secondary {
+            background: var(--bg-surface-elevated);
+            color: var(--text-primary);
+            border-color: var(--border);
+        }
+        .btn-secondary:hover {
+            border-color: var(--border-hover);
+        }
+        .btn-outline {
+            background: transparent;
+            color: var(--text-primary);
+            border-color: var(--border);
+        }
+        .btn-outline:hover {
+            background: var(--bg-surface-elevated);
+        }
+        .btn-danger {
+            background: var(--bg-surface-elevated);
+            color: var(--text-secondary);
+            border-color: rgba(255, 255, 255, 0.12);
+        }
+        .btn-danger:hover {
+            color: #ffffff;
+            border-color: rgba(255, 255, 255, 0.25);
+        }
+        .btn-icon {
+            width: 36px;
+            height: 36px;
+            padding: 0;
+            background: var(--bg-surface-elevated);
+            color: var(--text-primary);
+            border-color: var(--border);
+        }
+
+        .form-grid-sample {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 20px;
+        }
+        .form-group-sample {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .form-label-sample {
+            font-size: 0.78rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+        .input-sample, .select-sample {
+            background: var(--bg-canvas);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 8px 12px;
+            color: var(--text-primary);
+            font-family: var(--font-arabic);
+            font-size: 0.82rem;
+            outline: none;
+            transition: var(--t-fast);
+        }
+        .input-sample:focus, .select-sample:focus {
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+        .form-hint-sample {
+            font-size: 0.7rem;
+            color: var(--text-tertiary);
+        }
+        .search-sample-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .search-sample-wrapper svg {
+            position: absolute;
+            right: 12px;
+            color: var(--text-tertiary);
+        }
+        .search-sample-wrapper .input-sample.with-icon {
+            width: 100%;
+            padding-right: 36px;
+            padding-left: 70px;
+        }
+        .kbd-badge {
+            position: absolute;
+            left: 10px;
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            background: var(--bg-surface-elevated);
+            border: 1px solid var(--border);
+            padding: 2px 6px;
+            border-radius: var(--radius-sm);
+            color: var(--text-tertiary);
+        }
+
+        .switches-row {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 4px;
+        }
+        .toggle-switch-sample {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+        .toggle-switch-sample input {
+            display: none;
+        }
+        .toggle-slider {
+            width: 36px;
+            height: 20px;
+            background: var(--bg-surface-elevated);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            position: relative;
+            transition: var(--t-fast);
+        }
+        .toggle-slider::after {
+            content: '';
+            position: absolute;
+            width: 14px;
+            height: 14px;
+            background: var(--text-tertiary);
+            border-radius: 50%;
+            top: 2px;
+            right: 2px;
+            transition: var(--t-fast);
+        }
+        .toggle-switch-sample input:checked + .toggle-slider {
+            background: #ffffff;
+            border-color: #ffffff;
+        }
+        .toggle-switch-sample input:checked + .toggle-slider::after {
+            background: #090a0c;
+            transform: translateX(-16px);
+        }
+
+        .badges-row-sample {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .badge-item-sample {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+        .badge-item-sample:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+        .sample-tag-title {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+        .pills-cluster {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .table-container-sample {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            overflow-x: auto;
+        }
+        .stylepack-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8rem;
+            text-align: right;
+        }
+        .stylepack-table th {
+            padding: 12px 16px;
+            background: var(--bg-surface-elevated);
+            color: var(--text-tertiary);
+            font-weight: 500;
+            border-bottom: 1px solid var(--border);
+        }
+        .stylepack-table td {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-secondary);
+        }
+        .user-cell {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .user-avatar-placeholder {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--bg-surface-elevated);
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        .user-names {
+            display: flex;
+            flex-direction: column;
+        }
+        .user-names .uname {
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+        .user-names .uid {
+            font-size: 0.7rem;
+            color: var(--text-tertiary);
+            font-family: var(--font-mono);
+        }
+        .action-tag {
+            font-size: 0.74rem;
+            color: var(--text-primary);
+        }
+        .role-pill {
+            background: var(--bg-surface-elevated);
+            border: 1px solid var(--border);
+            padding: 3px 8px;
+            border-radius: var(--radius-sm);
+            font-size: 0.74rem;
+        }
+        .status-dot-active {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text-secondary);
+            font-size: 0.74rem;
+        }
+        .status-dot-active::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            background: #ffffff;
+            border-radius: 50%;
+        }
+        .time-col {
+            font-family: var(--font-mono);
+            font-size: 0.74rem;
+            color: var(--text-tertiary);
+        }
+        .btn-icon-sm {
+            width: 28px;
+            height: 28px;
+            padding: 0;
+            background: transparent;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            color: var(--text-tertiary);
+            cursor: pointer;
+        }
+        .btn-icon-sm:hover {
+            color: var(--text-primary);
+            border-color: var(--border-hover);
+        }
+
+        .alerts-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .alert-box-sample {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            padding: 14px 18px;
+            border-radius: var(--radius-md);
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+        }
+        .alert-icon {
+            color: var(--text-primary);
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+        .alert-content .alert-title {
+            display: block;
+            font-size: 0.84rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            margin-bottom: 2px;
+        }
+        .alert-content p {
+            font-size: 0.76rem;
+            color: var(--text-tertiary);
+            margin: 0;
+        }
+    </style>
+
+    <%- include('partials/scripts') %>
+</body>
+</html>

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="<%= typeof lang !== 'undefined' ? lang : 'ar' %>" dir="<%= typeof dir !== 'undefined' ? dir : 'rtl' %>">
+<%- include('partials/head', { title: t('dash.err404_head_title') }) %>
+<%- include('partials/iconsax-helper') %>
+
+<style>
+    .error-hero-container {
+        min-height: calc(100vh - 220px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 40px 20px;
+    }
+
+    .error-card {
+        background: var(--bg-surface-elevated);
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        padding: 48px 40px;
+        max-width: 540px;
+        width: 100%;
+        text-align: center;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+        backdrop-filter: blur(20px);
+    }
+
+    .error-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 20%;
+        right: 20%;
+        height: 1px;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+    }
+
+    .error-number-wrap {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 24px;
+    }
+
+    .error-number {
+        font-family: var(--font-jakarta), 'Inter', sans-serif;
+        font-size: 5.5rem;
+        font-weight: 900;
+        letter-spacing: -2px;
+        color: #ffffff;
+        line-height: 1;
+        background: linear-gradient(180deg, #ffffff 30%, rgba(255, 255, 255, 0.25) 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        user-select: none;
+    }
+
+
+
+    .error-title {
+        font-family: var(--font-jakarta), 'Cairo', sans-serif;
+        font-size: 1.5rem;
+        font-weight: 800;
+        color: #ffffff;
+        margin-bottom: 10px;
+    }
+
+    .error-desc {
+        font-size: 0.9rem;
+        color: var(--text-dim);
+        line-height: 1.6;
+        margin-bottom: 32px;
+    }
+
+    .error-actions {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .btn-404-primary {
+        background: #ffffff !important;
+        color: #090a0c !important;
+        font-weight: 800;
+        font-size: 0.9rem;
+        padding: 12px 24px;
+        border-radius: 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        border: none;
+        cursor: pointer;
+        transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+
+    .btn-404-primary:hover {
+        transform: translateY(-2px);
+    }
+
+    .btn-404-secondary {
+        background: rgba(255, 255, 255, 0.05);
+        color: #ffffff;
+        font-weight: 700;
+        font-size: 0.9rem;
+        padding: 12px 22px;
+        border-radius: 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        border: 1px solid var(--border);
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .btn-404-secondary:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: rgba(255, 255, 255, 0.2);
+    }
+</style>
+
+<body>
+<% if (typeof user !== 'undefined' && user) { %>
+    <div class="app-container">
+        <%- include('partials/sidebar', { active: '404' }) %>
+        <div class="main-wrapper">
+            <%- include('partials/topbar', { title: t('dash.err404_topbar') }) %>
+            <div class="content-area">
+                <main class="page-main fade-in">
+                    <div class="error-hero-container">
+                        <div class="error-card fade-in">
+                            <div class="error-number-wrap">
+                                <span class="error-number">404</span>
+                            </div>
+                            <h1 class="error-title"><%= t('dash.err404_title') %></h1>
+                            <p class="error-desc"><%= t('dash.err404_desc') %></p>
+                            
+                            <div class="error-actions">
+                                <a href="/dashboard" class="btn-404-primary">
+                                    <%- getIconsaxHelper('home-2', 'width: 18px; height: 18px;') %> <%= t('dash.err404_home') %>
+                                </a>
+                                <button type="button" class="btn-404-secondary" onclick="openCommandPalette()">
+                                    <%- getIconsaxHelper('search-normal-1', 'width: 18px; height: 18px;') %> <%= t('dash.err404_palette') %>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </main>
+                <%- include('partials/command-palette') %>
+                <%- include('partials/notification-center') %>
+                <%- include('partials/scripts') %>
+            </div>
+        </div>
+    </div>
+<% } else { %>
+    <div style="min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; background: var(--bg-canvas);">
+        <div class="error-card fade-in">
+            <div class="error-number-wrap">
+                <span class="error-number">404</span>
+            </div>
+            <h1 class="error-title"><%= t('dash.err404_title') %></h1>
+            <p class="error-desc"><%= t('dash.err404_desc') %></p>
+            
+            <div class="error-actions">
+                <a href="/login" class="btn-404-primary">
+                    <%- getIconsaxHelper('login-1', 'width: 18px; height: 18px;') %> <%= t('dash.err404_login') %>
+                </a>
+                <a href="/dashboard" class="btn-404-secondary">
+                    <%- getIconsaxHelper('home-2', 'width: 18px; height: 18px;') %> <%= t('dash.err404_dashboard') %>
+                </a>
+            </div>
+        </div>
+    </div>
+<% } %>
+</body>
+</html>

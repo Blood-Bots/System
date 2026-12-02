@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="<%= typeof lang !== 'undefined' ? lang : 'ar' %>" dir="<%= typeof dir !== 'undefined' ? dir : 'rtl' %>">
+<%- include('partials/head', { title: t('dash.lb_title') }) %>
+<%- include('partials/iconsax-helper') %>
+
+<style>
+    .podium-section {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+        margin-bottom: 28px;
+    }
+    @media (max-width: 992px) {
+        .podium-section {
+            grid-template-columns: 1fr;
+        }
+    }
+    .podium-card {
+        background: rgba(24, 25, 30, 0.7);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 20px;
+        padding: 24px;
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .podium-card:hover {
+        transform: translateY(-4px);
+    }
+    .podium-card.rank-1 {
+        border-color: rgba(234, 179, 8, 0.4);
+        box-shadow: 0 10px 30px -10px rgba(234, 179, 8, 0.15);
+        background: linear-gradient(180deg, rgba(234, 179, 8, 0.06) 0%, rgba(24, 25, 30, 0.8) 100%);
+    }
+    .podium-card.rank-2 {
+        border-color: rgba(148, 163, 184, 0.3);
+        box-shadow: 0 10px 30px -10px rgba(148, 163, 184, 0.1);
+        background: linear-gradient(180deg, rgba(148, 163, 184, 0.05) 0%, rgba(24, 25, 30, 0.8) 100%);
+    }
+    .podium-card.rank-3 {
+        border-color: rgba(217, 119, 6, 0.3);
+        box-shadow: 0 10px 30px -10px rgba(217, 119, 6, 0.1);
+        background: linear-gradient(180deg, rgba(217, 119, 6, 0.05) 0%, rgba(24, 25, 30, 0.8) 100%);
+    }
+    .podium-badge {
+        position: absolute;
+        top: 14px;
+        right: 14px;
+        font-size: 0.78rem;
+        font-weight: 800;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-family: var(--font-jakarta), 'Cairo', sans-serif;
+    }
+    .podium-card.rank-1 .podium-badge { background: rgba(234, 179, 8, 0.2); color: #facc15; border: 1px solid rgba(234, 179, 8, 0.3); }
+    .podium-card.rank-2 .podium-badge { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.3); }
+    .podium-card.rank-3 .podium-badge { background: rgba(217, 119, 6, 0.2); color: #f97316; border: 1px solid rgba(217, 119, 6, 0.3); }
+    
+    .podium-avatar-wrapper {
+        position: relative;
+        display: inline-block;
+        margin-bottom: 14px;
+        margin-top: 8px;
+    }
+    .podium-avatar-wrapper .podium-avatar {
+        margin-bottom: 0;
+    }
+    .avatar-crown-badge {
+        position: absolute;
+        top: -14px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+        z-index: 2;
+    }
+    .crown-gold { background: linear-gradient(135deg, #facc15, #ca8a04); border: 2px solid #fef08a; }
+    .crown-silver { background: linear-gradient(135deg, #e2e8f0, #64748b); border: 2px solid #ffffff; }
+    .crown-bronze { background: linear-gradient(135deg, #fb923c, #9a3412); border: 2px solid #ffedd5; }
+
+    .podium-avatar {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 3px solid rgba(255, 255, 255, 0.1);
+    }
+    .podium-card.rank-1 .podium-avatar { border-color: #facc15; box-shadow: 0 0 20px rgba(250, 204, 21, 0.35); }
+    .podium-card.rank-2 .podium-avatar { border-color: #cbd5e1; box-shadow: 0 0 15px rgba(203, 213, 225, 0.25); }
+    .podium-card.rank-3 .podium-avatar { border-color: #f97316; box-shadow: 0 0 15px rgba(249, 115, 22, 0.25); }
+
+    .podium-name {
+        font-family: var(--font-jakarta), 'Cairo', sans-serif;
+        font-weight: 800;
+        font-size: 1.1rem;
+        color: #ffffff;
+        margin-bottom: 4px;
+    }
+    .podium-sub {
+        font-size: 0.82rem;
+        color: var(--text-dim);
+        margin-bottom: 14px;
+    }
+    .podium-value {
+        font-size: 1.25rem;
+        font-weight: 800;
+        color: #ffffff;
+        font-family: 'JetBrains Mono', monospace;
+    }
+
+    .filter-bar-container {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 20px;
+    }
+    .filter-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        padding: 4px;
+        border-radius: 14px;
+    }
+    .filter-btn {
+        background: transparent;
+        border: none;
+        color: var(--text-secondary);
+        padding: 8px 16px;
+        border-radius: 10px;
+        font-size: 0.88rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        font-family: var(--font-jakarta), 'Cairo', sans-serif;
+    }
+    .filter-btn.active {
+        background: rgba(255, 255, 255, 0.12);
+        color: #ffffff;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    }
+    .search-box-wrap {
+        position: relative;
+        min-width: 260px;
+    }
+    .search-box-input {
+        width: 100%;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
+        padding: 10px 42px 10px 16px;
+        color: #ffffff;
+        font-size: 0.9rem;
+        outline: none;
+        transition: border-color 0.2s;
+    }
+    .search-box-input:focus {
+        border-color: rgba(255, 255, 255, 0.25);
+    }
+    .search-icon-inside {
+        position: absolute;
+        right: 14px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--text-dim);
+        pointer-events: none;
+    }
+    .rank-cell-badge {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 0.88rem;
+        font-family: 'JetBrains Mono', monospace;
+    }
+    .rank-1-badge { background: rgba(234, 179, 8, 0.2); color: #facc15; border: 1px solid rgba(234, 179, 8, 0.4); }
+    .rank-2-badge { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.4); }
+    .rank-3-badge { background: rgba(217, 119, 6, 0.2); color: #f97316; border: 1px solid rgba(217, 119, 6, 0.4); }
+    .rank-other-badge { background: rgba(255, 255, 255, 0.05); color: var(--text-secondary); border: 1px solid rgba(255, 255, 255, 0.08); }
+</style>
+
+<body>
+    <div class="app-container">
+        <%- include('partials/sidebar', { active: 'leaderboard' }) %>
+        <div class="main-wrapper">
+            <%- include('partials/topbar', { title: t('dash.lb_title') }) %>
+
+            <div class="content-area">
+                <div class="page-title fade-in header-flex-mobile">
+                    <div class="title-left">
+                        <p class="page-eyebrow">Leaderboard & Analytics</p>
+                        <h1 style="font-family: var(--font-jakarta), 'Cairo', sans-serif;"><%= t('dash.lb_title') %></h1>
+                        <p class="page-subtitle"><%= t('dash.lb_subtitle') %></p>
+                    </div>
+                </div>
+
+                <div class="podium-section fade-in" id="podiumContainer">
+                </div>
+
+                <div class="filter-bar-container fade-in">
+                    <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                        <div class="filter-group" id="typeGroup">
+                            <button type="button" class="filter-btn active" data-type="messages" style="display: inline-flex; align-items: center; gap: 6px;">
+                                <%- getIconsaxHelper('messages-2', 'width: 17px; height: 17px; display: inline-block;') %>
+                                <span><%= t('dash.lb_messages') %></span>
+                            </button>
+                            <button type="button" class="filter-btn" data-type="voice" style="display: inline-flex; align-items: center; gap: 6px;">
+                                <%- getIconsaxHelper('microphone-2', 'width: 17px; height: 17px; display: inline-block;') %>
+                                <span><%= t('dash.lb_voice') %></span>
+                            </button>
+                            <button type="button" class="filter-btn" data-type="points" style="display: inline-flex; align-items: center; gap: 6px;">
+                                <%- getIconsaxHelper('magic-star', 'width: 17px; height: 17px; display: inline-block; color: #eab308;') %>
+                                <span><%= t('dash.lb_points') %></span>
+                            </button>
+                        </div>
+
+                        <div class="filter-group" id="periodGroup">
+                            <button type="button" class="filter-btn active" data-period="total"><%= t('dash.lb_total') %></button>
+                            <button type="button" class="filter-btn" data-period="weekly"><%= t('dash.lb_weekly') %></button>
+                            <button type="button" class="filter-btn" data-period="daily"><%= t('dash.lb_daily') %></button>
+                        </div>
+                    </div>
+
+                    <div class="search-box-wrap">
+                        <input type="text" id="lbSearchInput" class="search-box-input" placeholder="<%= t('dash.lb_search_ph') %>">
+                        <span class="search-icon-inside">
+                            <%- getIconsaxHelper('search-normal-1', 'width: 18px; height: 18px;') %>
+                        </span>
+                    </div>
+                </div>
+
+                <div class="table-box glass-panel fade-in" style="border-radius: 20px;">
+                    <table class="premium-table responsive-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 10%; text-align: center;"><%= t('dash.lb_col_rank') %></th>
+                                <th style="width: 35%;"><%= t('dash.lb_col_member') %></th>
+                                <th style="width: 18%; text-align: center;">
+                                    <span style="display: inline-flex; align-items: center; gap: 6px; justify-content: center;">
+                                        <%- getIconsaxHelper('messages-2', 'width: 16px; height: 16px;') %> <%= t('dash.lb_messages') %>
+                                    </span>
+                                </th>
+                                <th style="width: 18%; text-align: center;">
+                                    <span style="display: inline-flex; align-items: center; gap: 6px; justify-content: center;">
+                                        <%- getIconsaxHelper('microphone-2', 'width: 16px; height: 16px;') %> <%= t('dash.lb_voice') %>
+                                    </span>
+                                </th>
+                                <th style="width: 19%; text-align: center;">
+                                    <span style="display: inline-flex; align-items: center; gap: 6px; justify-content: center;">
+                                        <%- getIconsaxHelper('magic-star', 'width: 16px; height: 16px; color: #eab308;') %> <%= t('dash.lb_points') %>
+                                    </span>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody id="lbTableBody">
+                        </tbody>
+                    </table>
+                </div>
+
+                <%- include('partials/command-palette') %>
+                <%- include('partials/notification-center') %>
+                <%- include('partials/scripts') %>
+
+                <script>
+                    document.addEventListener('DOMContentLoaded', () => {
+                        let currentType = 'messages';
+                        let currentPeriod = 'total';
+                        let searchQuery = '';
+
+                        const podiumContainer = document.getElementById('podiumContainer');
+                        const lbTableBody = document.getElementById('lbTableBody');
+                        const searchInput = document.getElementById('lbSearchInput');
+
+                        const fetchLeaderboard = async () => {
+                            try {
+                                lbTableBody.innerHTML = `
+                                    <tr>
+                                        <td colspan="5" style="text-align: center; padding: 60px 0; color: var(--text-dim);">
+                                            <div class="spinner-border text-light mb-3" role="status"></div>
+                                            <p><%= t('dash.lb_loading') %></p>
+                                        </td>
+                                    </tr>
+                                `;
+
+                                const res = await fetch(`/api/leaderboard?type=${currentType}&period=${currentPeriod}&search=${encodeURIComponent(searchQuery)}`);
+                                if (!res.ok) throw new Error('API Error');
+                                const data = await res.json();
+                                renderLeaderboard(data.users || []);
+                            } catch (err) {
+                                console.error(err);
+                                lbTableBody.innerHTML = `
+                                    <tr>
+                                        <td colspan="5" style="text-align: center; padding: 60px 0; color: #f87171;">
+                                            <p><%= t('dash.lb_load_err') %></p>
+                                        </td>
+                                    </tr>
+                                `;
+                            }
+                        };
+
+                        const getValueDisplay = (user) => {
+                            if (currentType === 'messages') {
+                                return (user.messages[currentPeriod] || 0).toLocaleString('en-US') + " <%= t('dash.lb_msg_unit') %>";
+                            } else if (currentType === 'voice') {
+                                return user.voice[currentPeriod + 'Formatted'] || "0<%= t('dash_routes.min_short') %>";
+                            } else {
+                                return (user.points || 0).toLocaleString('en-US') + " <%= t('dash.lb_pt_unit') %>";
+                            }
+                        };
+
+                        const renderLeaderboard = (users) => {
+                            if (users.length >= 1) {
+                                const crownSvgGold = `<svg width="14" height="14" viewBox="0 0 24 24" fill="#000"><path d="M5 16L3 5L8.5 10L12 4L15.5 10L21 5L19 16H5ZM19 19C19 19.5523 18.5523 20 18 20H6C5.44772 20 5 19.5523 5 19V18H19V19Z"/></svg>`;
+                                const crownSvgSilver = `<svg width="14" height="14" viewBox="0 0 24 24" fill="#000"><path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM12 6L13.8 9.6L17.8 10.2L14.9 13L15.6 17L12 15.1L8.4 17L9.1 13L6.2 10.2L10.2 9.6L12 6Z"/></svg>`;
+                                const crownSvgBronze = `<svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM12 6L13.8 9.6L17.8 10.2L14.9 13L15.6 17L12 15.1L8.4 17L9.1 13L6.2 10.2L10.2 9.6L12 6Z"/></svg>`;
+
+                                const badgeSvgGold = `<svg width="14" height="14" viewBox="0 0 24 24" fill="#facc15" style="vertical-align: middle; margin-left: 4px;"><path d="M5 16L3 5L8.5 10L12 4L15.5 10L21 5L19 16H5ZM19 19C19 19.5523 18.5523 20 18 20H6C5.44772 20 5 19.5523 5 19V18H19V19Z"/></svg>`;
+                                const badgeSvgSilver = `<svg width="14" height="14" viewBox="0 0 24 24" fill="#cbd5e1" style="vertical-align: middle; margin-left: 4px;"><path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM12 6L13.8 9.6L17.8 10.2L14.9 13L15.6 17L12 15.1L8.4 17L9.1 13L6.2 10.2L10.2 9.6L12 6Z"/></svg>`;
+                                const badgeSvgBronze = `<svg width="14" height="14" viewBox="0 0 24 24" fill="#f97316" style="vertical-align: middle; margin-left: 4px;"><path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM12 6L13.8 9.6L17.8 10.2L14.9 13L15.6 17L12 15.1L8.4 17L9.1 13L6.2 10.2L10.2 9.6L12 6Z"/></svg>`;
+
+                                const top3 = users.slice(0, 3);
+                                
+                                let displayOrder = top3;
+                                if (top3.length === 3) {
+                                    displayOrder = [top3[1], top3[0], top3[2]];
+                                }
+
+                                const podiumHTML = displayOrder.map((u) => {
+                                    let rankClass = 'rank-1';
+                                    let badgeLabel = `${badgeSvgGold}<%= t('dash.lb_rank1') %>`;
+                                    let crownClass = 'crown-gold';
+                                    let crownIcon = crownSvgGold;
+
+                                    if (u.rank === 2) {
+                                        rankClass = 'rank-2';
+                                        badgeLabel = `${badgeSvgSilver}<%= t('dash.lb_rank2') %>`;
+                                        crownClass = 'crown-silver';
+                                        crownIcon = crownSvgSilver;
+                                    } else if (u.rank === 3) {
+                                        rankClass = 'rank-3';
+                                        badgeLabel = `${badgeSvgBronze}<%= t('dash.lb_rank3') %>`;
+                                        crownClass = 'crown-bronze';
+                                        crownIcon = crownSvgBronze;
+                                    }
+
+                                    return `
+                                        <div class="podium-card ${rankClass}">
+                                            <span class="podium-badge" style="display: inline-flex; align-items: center;">${badgeLabel}</span>
+                                            <div class="podium-avatar-wrapper">
+                                                <div class="avatar-crown-badge ${crownClass}">${crownIcon}</div>
+                                                <img src="${u.avatar}" alt="${u.displayName}" class="podium-avatar">
+                                            </div>
+                                            <span class="podium-name">${u.displayName}</span>
+                                            <span class="podium-sub">@${u.username}</span>
+                                            <span class="podium-value">${getValueDisplay(u)}</span>
+                                        </div>
+                                    `;
+                                }).join('');
+
+                                podiumContainer.innerHTML = podiumHTML;
+                                podiumContainer.style.display = 'grid';
+                            } else {
+                                podiumContainer.style.display = 'none';
+                            }
+
+                            if (users.length === 0) {
+                                lbTableBody.innerHTML = `
+                                    <tr>
+                                        <td colspan="5" class="empty-state" style="padding: 60px 20px !important; text-align: center;">
+                                            <h3 style="color: #fff; font-weight: 800;"><%= t('dash.lb_empty_t') %></h3>
+                                            <p style="color: var(--text-dim); font-size: 0.88rem;"><%= t('dash.lb_empty_d') %></p>
+                                        </td>
+                                    </tr>
+                                `;
+                                return;
+                            }
+
+                            lbTableBody.innerHTML = users.map(u => {
+                                let badgeClass = 'rank-other-badge';
+                                if (u.rank === 1) badgeClass = 'rank-1-badge';
+                                else if (u.rank === 2) badgeClass = 'rank-2-badge';
+                                else if (u.rank === 3) badgeClass = 'rank-3-badge';
+
+                                return `
+                                    <tr>
+                                        <td style="text-align: center;">
+                                            <span class="rank-cell-badge ${badgeClass}">${u.rank}</span>
+                                        </td>
+                                        <td>
+                                            <div style="display: flex; align-items: center; gap: 12px;">
+                                                <img src="${u.avatar}" alt="${u.displayName}" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;">
+                                                <div>
+                                                    <div style="font-weight: 800; color: #fff; font-size: 0.95rem;">${u.displayName}</div>
+                                                    <div style="font-size: 0.78rem; color: var(--text-dim);">@${u.username}</div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td style="text-align: center; font-family: 'JetBrains Mono', monospace; font-weight: 700;">
+                                            ${(u.messages[currentPeriod] || 0).toLocaleString('en-US')}
+                                        </td>
+                                        <td style="text-align: center; font-family: 'JetBrains Mono', monospace; font-weight: 700; color: #38bdf8;">
+                                            ${u.voice[currentPeriod + 'Formatted'] || "0<%= t('dash_routes.min_short') %>"}
+                                        </td>
+                                        <td style="text-align: center; font-family: 'JetBrains Mono', monospace; font-weight: 700; color: #eab308;">
+                                            ${(u.points || 0).toLocaleString('en-US')}
+                                        </td>
+                                    </tr>
+                                `;
+                            }).join('');
+                        };
+
+                        document.querySelectorAll('#typeGroup .filter-btn').forEach(btn => {
+                            btn.addEventListener('click', () => {
+                                document.querySelectorAll('#typeGroup .filter-btn').forEach(b => b.classList.remove('active'));
+                                btn.classList.add('active');
+                                currentType = btn.dataset.type;
+                                fetchLeaderboard();
+                            });
+                        });
+
+                        document.querySelectorAll('#periodGroup .filter-btn').forEach(btn => {
+                            btn.addEventListener('click', () => {
+                                document.querySelectorAll('#periodGroup .filter-btn').forEach(b => b.classList.remove('active'));
+                                btn.classList.add('active');
+                                currentPeriod = btn.dataset.period;
+                                fetchLeaderboard();
+                            });
+                        });
+
+                        let searchTimeout;
+                        searchInput.addEventListener('input', (e) => {
+                            clearTimeout(searchTimeout);
+                            searchTimeout = setTimeout(() => {
+                                searchQuery = e.target.value;
+                                fetchLeaderboard();
+                            }, 300);
+                        });
+
+                        fetchLeaderboard();
+                    });
+                </script>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

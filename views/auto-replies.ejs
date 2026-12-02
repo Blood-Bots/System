@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="<%= typeof lang !== 'undefined' ? lang : 'ar' %>" dir="<%= typeof dir !== 'undefined' ? dir : 'rtl' %>">
+<%- include('partials/head', { title: t('dash.ar_head') }) %>
+
+<%- include('partials/iconsax-helper') %>
+    <body>
+        <div class="app-container">
+            <%- include('partials/sidebar', { active: 'auto-replies' }) %>
+                <div class="main-wrapper">
+                    <%- include('partials/topbar', { title: t('dash.ar_title') }) %>
+
+                    <div class="content-area">
+                        <div class="page-title fade-in header-flex-mobile">
+                            <div class="title-left">
+                                <p class="page-eyebrow">Auto Response System</p>
+                                <h1 style="font-family: var(--font-jakarta), 'Cairo', sans-serif;"><%= t('dash.ar_title') %></h1>
+                                <p class="page-subtitle"><%= t('dash.ar_subtitle') %></p>
+                            </div>
+                            <div class="title-right">
+                                <a href="/dashboard/auto-replies/add" class="btn btn-primary"
+                                    style="border-radius: 12px; height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; padding: 0 20px; font-weight: 700; text-decoration: none;">
+                                    <span><%= t('dash.ar_create_btn') %></span>
+                                    <%- getIconsaxHelper('message-add', 'width: 18px; height: 18px; color: #090a0c;') %>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="table-box glass-panel fade-in" style="border-radius: 20px;">
+                            <table class="premium-table responsive-table">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 22%;"><%= t('dash.ar_col_trigger') %></th>
+                                        <th style="width: 45%;"><%= t('dash.ar_col_resp') %></th>
+                                        <th style="width: 20%;"><%= t('dash.ar_col_roles') %></th>
+                                        <th style="width: 13%; text-align: center;"><%= t('dash.ar_col_actions') %></th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <% if (replies.length===0) { %>
+                                        <tr>
+                                            <td colspan="4" class="empty-state" style="padding: 80px 40px !important;">
+                                                <div class="empty-icon" style="opacity: 0.25; display: flex; justify-content: center; margin-bottom: 12px;">
+                                                    <%- getIconsaxHelper('message-programming', 'width: 56px; height: 56px; color: #ffffff;') %>
+                                                </div>
+                                                <h3
+                                                    style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-weight: 800; color: #fff;">
+                                                    <%= t('dash.ar_empty_t') %></h3>
+                                                <p style="font-size: 0.88rem; color: var(--text-dim); margin-top: 6px;">
+                                                    <%= t('dash.ar_empty_d') %></p>
+                                            </td>
+                                        </tr>
+                                        <% } %>
+                                            <% replies.forEach(reply=> { %>
+                                                <tr>
+                                                    <td data-label="<%= t('dash.ar_col_trigger') %>">
+                                                        <div class="trigger-group">
+                                                            <div class="trigger-indicator"></div>
+                                                            <span class="trigger-label"
+                                                                style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-weight: 800; font-size: 0.95rem;">
+                                                                <%= reply.trigger %>
+                                                            </span>
+                                                        </div>
+                                                    </td>
+                                                    <td data-label="<%= t('dash.ar_col_resp') %>">
+                                                        <div class="reply-preview" style="font-size: 0.88rem;">
+                                                            <%- typeof parseDiscordMarkdown === 'function' ? parseDiscordMarkdown(reply.response, true) : reply.response %>
+                                                        </div>
+                                                    </td>
+                                                    <td data-label="<%= t('dash.ar_col_roles') %>">
+                                                        <div class="roles-wrap" style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
+                                                            <% if (!reply.allowedRoles || reply.allowedRoles.length === 0) { %>
+                                                                <span class="role-tag no-remove"
+                                                                    style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); padding: 4px 10px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--text-secondary);">
+                                                                    <%- getIconsaxHelper('profile-2user', 'width: 14px; height: 14px;') %> <%= t('dash.ar_everyone') %>
+                                                                </span>
+                                                            <% } else { reply.allowedRoles.forEach(id => {
+                                                                const r = roles.find(role => role.id === id);
+                                                                if (r) { %>
+                                                                <span class="role-tag"
+                                                                    style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); padding: 4px 10px; border-radius: 8px; display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem;">
+                                                                    <span class="role-color-dot"
+                                                                        <%- `style="width: 7px; height: 7px; border-radius: 50%; background: ${r.color || '#99aab5'}; display: inline-block;"` %>></span>
+                                                                    <%= r.name %>
+                                                                </span>
+                                                            <% } }); } %>
+                                                        </div>
+                                                    </td>
+                                                    <td data-label="<%= t('dash.ar_col_actions') %>">
+                                                        <div class="action-buttons-center">
+                                                            <a href="/dashboard/auto-replies/edit/<%= reply._id %>"
+                                                                class="btn-icon hover-bounce" title="<%= t('dash.ar_edit') %>"
+                                                                style="width: 36px; height: 36px; border-radius: 8px; border-color: rgba(255,255,255,0.06); background: rgba(255,255,255,0.03); display: inline-flex; align-items: center; justify-content: center;">
+                                                                 <%- getIconsaxHelper('edit', 'width: 16px; height: 16px;') %>
+                                                            </a>
+                                                            <form
+                                                                action="/dashboard/auto-replies/delete/<%= reply._id %>"
+                                                                method="POST" style="margin: 0; display: inline-flex;"
+                                                                onsubmit="return confirmDelete(event)">
+                                                                <button type="submit"
+                                                                    class="btn-icon delete-btn hover-bounce" title="<%= t('dash.ar_delete') %>"
+                                                                    style="width: 36px; height: 36px; border-radius: 8px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border); color: var(--text-dim); display: inline-flex; align-items: center; justify-content: center;">
+                                                                    <%- getIconsaxHelper('trash', 'width: 16px; height: 16px;') %>
+                                                                </button>
+                                                            </form>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                                <% }) %>
+                                </tbody>
+                            </table>
+                        </div>
+                        <%- include('partials/command-palette') %>
+                        <%- include('partials/notification-center') %>
+                        <%- include('partials/scripts') %>
+                            <script>
+                                function initColors() {
+                                    document.querySelectorAll('[data-role-color]').forEach(el => {
+                                        const color = el.dataset.roleColor;
+                                        el.style.color = color;
+                                        el.style.background = color;
+                                    });
+                                }
+                                initColors();
+                            </script>
+                    </div>
+                </div>
+        </div>
+    </body>
+
+</html>

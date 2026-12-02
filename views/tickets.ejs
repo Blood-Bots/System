@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="<%= typeof lang !== 'undefined' ? lang : 'ar' %>" dir="<%= typeof dir !== 'undefined' ? dir : 'rtl' %>">
+<%- include('partials/head', { title: t('dash.tkt_head') }) %>
+<%- include('partials/iconsax-helper') %>
+<%
+function getTicketSvg(iconName, customStyle = '') {
+    return getIconsaxHelper(iconName, customStyle, 'svg-icon');
+}
+%>
+
+<style>
+    .switch-toggle {
+        position: relative;
+        display: inline-block;
+        width: 50px;
+        height: 26px;
+        flex-shrink: 0;
+    }
+    .switch-toggle input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+    .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background-color: rgba(255, 255, 255, 0.15);
+        transition: .3s cubic-bezier(0.4, 0, 0.2, 1);
+        border-radius: 34px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .slider:before {
+        position: absolute;
+        content: "";
+        height: 18px;
+        width: 18px;
+        left: 4px;
+        bottom: 3px;
+        background-color: white;
+        transition: .3s cubic-bezier(0.4, 0, 0.2, 1);
+        border-radius: 50%;
+    }
+    input:checked + .slider {
+        background: linear-gradient(135deg, #ec4899, #a855f7);
+        border-color: rgba(236, 72, 153, 0.4);
+    }
+    input:checked + .slider:before {
+        transform: translateX(24px);
+    }
+    .toggle-status-badge {
+        font-size: 0.85rem;
+        font-weight: 700;
+    }
+    .toggle-status-badge.status-enabled {
+        color: #22c55e;
+    }
+    .toggle-status-badge.status-disabled {
+        color: #f87171;
+    }
+    .live-stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 16px;
+        margin-bottom: 24px;
+    }
+    .live-stat-card {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 16px;
+        padding: 18px 20px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+    }
+    .live-stat-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    .live-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        text-align: right;
+    }
+    .live-table th {
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--text-dim);
+        font-size: 0.8rem;
+        font-weight: 700;
+        padding: 12px 16px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .live-table td {
+        padding: 14px 16px;
+        font-size: 0.88rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+        vertical-align: middle;
+    }
+    .live-table tr:hover td {
+        background: rgba(255, 255, 255, 0.02);
+    }
+    .badge-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 20px;
+        font-size: 0.78rem;
+        font-weight: 700;
+    }
+    .badge-status.active {
+        background: rgba(34, 197, 94, 0.15);
+        color: #22c55e;
+        border: 1px solid rgba(34, 197, 94, 0.3);
+    }
+    .badge-status.warning {
+        background: rgba(245, 158, 11, 0.15);
+        color: #f59e0b;
+        border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+    .badge-status.critical {
+        background: rgba(239, 68, 68, 0.15);
+        color: #ef4444;
+        border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+    .btn-quick-close {
+        background: rgba(239, 68, 68, 0.15);
+        color: #f87171;
+        border: 1px solid rgba(239, 68, 68, 0.3);
+        border-radius: 8px;
+        padding: 6px 12px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.2s;
+        font-family: inherit;
+    }
+    .btn-quick-close:hover {
+        background: #ef4444;
+        color: #fff;
+    }
+</style>
+
+    <body data-success="<%= locals.success ? 'true' : 'false' %>" data-success-title="<%= t('dash.cmds_saved') %>"
+        data-success-message="<%= t('dash.tkt_succ_d') %>">
+        <div class="app-container">
+            <%- include('partials/sidebar', { active: 'tickets' }) %>
+                <div class="main-wrapper">
+                    <%- include('partials/topbar', { title: t('dash.tkt_topbar') }) %>
+
+                    <div class="content-area">
+                        <div class="page-title fade-in text-center" style="margin-bottom: 24px;">
+                            <p class="page-eyebrow">Architecture & Permissions</p>
+                            <h1 style="font-family: var(--font-jakarta), 'Cairo', sans-serif;"><%= t('dash.tkt_title') %></h1>
+                        </div>
+                        
+                        <div style="text-align: center; margin-bottom: 24px;">
+                            <div class="tabs-nav glass-panel fade-in"
+                                style="border-radius: 14px; padding: 5px; display: inline-flex; width: auto; overflow-x: auto; gap: 6px;">
+                                <% const panelGroups=[ 
+                                    { id: 'live' , name: t('dash.tkt_tab_live') , icon: 'magic-star' },
+                                    { id: 'standard' , name: t('dash.tkt_tab_std') , icon: 'headset' }, 
+                                    { id: 'staff' , name: t('dash.tkt_tab_staff') , icon: 'user-shield' }, 
+                                    { id: 'ads' , name: t('dash.tkt_tab_ads') , icon: 'ad' }, 
+                                    { id: 'girls' , name: 'Girls Panel' , icon: 'female' }, 
+                                    { id: 'apply' , name: t('dash.tkt_tab_apply') , icon: 'clipboard-list' },
+                                    { id: 'responsibilities' , name: t('dash.tkt_tab_resp') , icon: 'tasks' }, 
+                                ];
+                                    panelGroups.forEach((group, index)=> { %>
+                                    <button type="button" class="tab-btn <%= index === 0 ? 'active' : '' %>"
+                                        onclick="showTab('<%= group.id %>', this)"
+                                        style="border-radius: 9px; font-weight: 700; padding: 8px 16px; font-family: var(--font-jakarta), 'Cairo', sans-serif;">
+                                        <%- getTicketSvg(group.icon) %>
+                                        <%= group.name %>
+                                    </button>
+                                    <% }); %>
+                            </div>
+                        </div>
+
+                        <form action="/dashboard/tickets" method="POST">
+                            <div class="panels-container" style="display: block;">
+                                <div id="live" class="tab-content fade-in active">
+                                    <div class="live-stats-grid">
+                                        <div class="live-stat-card glass-panel">
+                                            <div class="live-stat-icon" style="background: rgba(236, 72, 153, 0.15); color: #ec4899; border: 1px solid rgba(236, 72, 153, 0.25);">
+                                                <%- getIconsaxHelper('ticket-discount', 'width: 26px; height: 26px;') %>
+                                            </div>
+                                            <div>
+                                                <span style="font-size: 0.8rem; color: var(--text-dim); display: block;"><%= t('dash.tkt_m_open') %></span>
+                                                <span style="font-size: 1.4rem; font-weight: 800; color: #fff; font-family: var(--font-jakarta), sans-serif;">
+                                                    <%= locals.metrics ? metrics.openCount : (locals.openTickets ? openTickets.length : 0) %>
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                        <div class="live-stat-card glass-panel">
+                                            <div class="live-stat-icon" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b; border: 1px solid rgba(245, 158, 11, 0.25);">
+                                                <%- getIconsaxHelper('magic-star', 'width: 26px; height: 26px;') %>
+                                            </div>
+                                            <div>
+                                                <span style="font-size: 0.8rem; color: var(--text-dim); display: block;"><%= t('dash.tkt_m_rating') %></span>
+                                                <span style="font-size: 1.4rem; font-weight: 800; color: #f59e0b; font-family: var(--font-jakarta), sans-serif;">
+                                                    <%= locals.metrics ? metrics.avgRating : '5.0' %> ⭐
+                                                    <small style="font-size: 0.75rem; color: var(--text-dim); font-weight: 600;">(<%= locals.metrics ? metrics.totalRatings : 0 %> <%= t('dash.tkt_m_ratings_cnt') %>)</small>
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                        <div class="live-stat-card glass-panel">
+                                            <div class="live-stat-icon" style="background: rgba(59, 130, 246, 0.15); color: #3b82f6; border: 1px solid rgba(59, 130, 246, 0.25);">
+                                                <%- getIconsaxHelper('timer-1', 'width: 26px; height: 26px;') %>
+                                            </div>
+                                            <div>
+                                                <span style="font-size: 0.8rem; color: var(--text-dim); display: block;"><%= t('dash.tkt_m_speed') %></span>
+                                                <span style="font-size: 1.3rem; font-weight: 800; color: #fff; font-family: var(--font-jakarta), sans-serif;">
+                                                    <%= (locals.metrics && metrics.avgResponseSeconds > 0) ? (metrics.avgResponseSeconds < 60 ? metrics.avgResponseSeconds + ' ' + t('dash.tkt_sec') : Math.round(metrics.avgResponseSeconds / 60) + ' ' + t('dash.tkt_min')) : (lang === 'en' ? 'Instant' : 'فوري') %>
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                        <div class="live-stat-card glass-panel">
+                                            <div class="live-stat-icon" style="background: rgba(34, 197, 94, 0.15); color: #22c55e; border: 1px solid rgba(34, 197, 94, 0.25);">
+                                                <%- getIconsaxHelper('circle-check', 'width: 26px; height: 26px;') %>
+                                            </div>
+                                            <div>
+                                                <span style="font-size: 0.8rem; color: var(--text-dim); display: block;"><%= t('dash.tkt_m_resolved') %></span>
+                                                <span style="font-size: 1.4rem; font-weight: 800; color: #22c55e; font-family: var(--font-jakarta), sans-serif;">
+                                                    <%= locals.metrics ? metrics.resolvedToday : 0 %>
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="panel-section-card glass-panel" style="border-radius: 20px; padding: 24px; margin-bottom: 24px;">
+                                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.06);">
+                                            <div style="display: flex; align-items: center; gap: 12px;">
+                                                <div style="background: rgba(239, 68, 68, 0.15); color: #ef4444; width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center;">
+                                                    <%- getIconsaxHelper('radar', 'width: 20px; height: 20px;') %>
+                                                </div>
+                                                <div>
+                                                    <h3 style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-size: 1rem; font-weight: 800; color: #fff; margin: 0;"><%= t('dash.tkt_mon_t') %></h3>
+                                                    <p style="font-size: 0.78rem; color: var(--text-dim); margin-top: 2px;"><%= t('dash.tkt_mon_d') %></p>
+                                                </div>
+                                            </div>
+                                            <span class="badge" style="background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); padding: 4px 12px; border-radius: 20px; font-size: 0.78rem; font-weight: 700;">
+                                                <%= locals.openTickets ? openTickets.length : 0 %> <%= t('dash.tkt_active_badge') %>
+                                            </span>
+                                        </div>
+
+                                        <% if (locals.openTickets && openTickets.length > 0) { %>
+                                            <div style="overflow-x: auto;">
+                                                <table class="live-table">
+                                                    <thead>
+                                                        <tr>
+                                                            <th><%= t('dash.tkt_th_tkt') %></th>
+                                                            <th><%= t('dash.tkt_th_owner') %></th>
+                                                            <th><%= t('dash.tkt_th_claimed') %></th>
+                                                            <th><%= t('dash.tkt_th_status') %></th>
+                                                            <th><%= t('dash.tkt_th_last') %></th>
+                                                            <th><%= t('dash.tkt_th_rename') %></th>
+                                                            <th style="text-align: center;"><%= t('dash.tkt_th_act') %></th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        <% openTickets.forEach(t => { %>
+                                                            <tr id="ticket-row-<%= t.channelId %>">
+                                                                <td>
+                                                                    <div style="font-weight: 700; color: #fff;">#<%= t.number %></div>
+                                                                    <span style="font-size: 0.76rem; color: var(--text-dim);"><%= t.type %></span>
+                                                                </td>
+                                                                <td>
+                                                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                                                        <% if (t.userAvatar) { %>
+                                                                            <img src="<%= t.userAvatar %>" style="width: 28px; height: 28px; border-radius: 50%;" />
+                                                                        <% } %>
+                                                                        <div>
+                                                                            <div style="font-weight: 600; color: #fff; font-size: 0.85rem;"><%= t.userName %></div>
+                                                                            <span style="font-size: 0.72rem; color: var(--text-dim);"><%= t.userId %></span>
+                                                                        </div>
+                                                                    </div>
+                                                                </td>
+                                                                <td>
+                                                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                                                        <% if (t.claimedAvatar) { %>
+                                                                            <img src="<%= t.claimedAvatar %>" style="width: 24px; height: 24px; border-radius: 50%;" />
+                                                                        <% } %>
+                                                                        <span <%- `style="font-size: 0.85rem; color: ${t.claimedBy ? '#fff' : 'var(--text-dim)'};"` %>>
+                                                                            <%= t.claimedName %>
+                                                                        </span>
+                                                                    </div>
+                                                                </td>
+                                                                <td>
+                                                                    <% if (t.status === 'critical') { %>
+                                                                        <span class="badge-status critical"><%= t('dash.tkt_st_crit') %></span>
+                                                                    <% } else if (t.status === 'warning') { %>
+                                                                        <span class="badge-status warning"><%= t('dash.tkt_st_warn') %></span>
+                                                                    <% } else { %>
+                                                                        <span class="badge-status active"><%= t('dash.tkt_st_act') %></span>
+                                                                    <% } %>
+                                                                </td>
+                                                                <td>
+                                                                    <span <%- `style="font-size: 0.82rem; color: ${t.inactiveMinutes >= 25 ? '#f87171' : 'var(--text-dim)'};"` %>>
+                                                                        <%= t('dash.tkt_ago') %> <%= t.inactiveMinutes %> <%= t('dash.tkt_min') %>
+                                                                    </span>
+                                                                </td>
+                                                                <td>
+                                                                    <% if (t.renamed) { %>
+                                                                        <span style="color: #22c55e; font-size: 0.8rem; font-weight: 700;"><%= t('dash.tkt_renamed') %></span>
+                                                                    <% } else { %>
+                                                                        <span style="color: var(--text-dim); font-size: 0.8rem;"><%= t('dash.tkt_orig_name') %></span>
+                                                                    <% } %>
+                                                                </td>
+                                                                <td style="text-align: center;">
+                                                                    <button type="button" class="btn-quick-close" onclick="closeLiveTicket('<%= t.channelId %>', this)">
+                                                                        <%= t('dash.tkt_close_save') %>
+                                                                    </button>
+                                                                </td>
+                                                            </tr>
+                                                        <% }); %>
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        <% } else { %>
+                                            <div style="text-align: center; padding: 40px 20px; color: var(--text-dim);">
+                                                <div style="font-size: 2.2rem; margin-bottom: 8px;">🎉</div>
+                                                <h4 style="color: #fff; font-size: 1rem; margin-bottom: 4px;"><%= t('dash.tkt_no_open_t') %></h4>
+                                                <p style="font-size: 0.82rem; margin: 0;"><%= t('dash.tkt_no_open_d') %></p>
+                                            </div>
+                                        <% } %>
+                                    </div>
+
+                                    <div class="panel-section-card glass-panel" style="border-radius: 20px; padding: 24px; margin-bottom: 24px;">
+                                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.06);">
+                                            <div style="display: flex; align-items: center; gap: 12px;">
+                                                <div style="background: rgba(245, 158, 11, 0.15); color: #f59e0b; width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center;">
+                                                    <%- getIconsaxHelper('magic-star', 'width: 20px; height: 20px;') %>
+                                                </div>
+                                                <div>
+                                                    <h3 style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-size: 1rem; font-weight: 800; color: #fff; margin: 0;"><%= t('dash.tkt_hof_t') %></h3>
+                                                    <p style="font-size: 0.78rem; color: var(--text-dim); margin-top: 2px;"><%= t('dash.tkt_hof_d') %></p>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <% if (locals.staffRatings && staffRatings.length > 0) { %>
+                                            <div style="overflow-x: auto;">
+                                                <table class="live-table">
+                                                    <thead>
+                                                        <tr>
+                                                            <th style="width: 25%;"><%= t('dash.tkt_hof_staff') %></th>
+                                                            <th style="width: 20%;"><%= t('dash.tkt_hof_avg') %></th>
+                                                            <th style="width: 15%;"><%= t('dash.tkt_hof_cnt') %></th>
+                                                            <th style="width: 40%;"><%= t('dash.tkt_hof_fb') %></th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        <% staffRatings.forEach(s => { %>
+                                                            <tr>
+                                                                <td>
+                                                                    <div style="font-weight: 700; color: #fff;"><%= s.staffName %></div>
+                                                                    <span style="font-size: 0.72rem; color: var(--text-dim);"><%= s._id %></span>
+                                                                </td>
+                                                                <td>
+                                                                    <span style="font-size: 0.95rem; font-weight: 800; color: #f59e0b;">
+                                                                        <%= Number(s.avgRating).toFixed(1) %> ⭐
+                                                                    </span>
+                                                                </td>
+                                                                <td>
+                                                                    <span style="font-weight: 700; color: #fff;"><%= s.totalRatings %></span>
+                                                                </td>
+                                                                <td>
+                                                                    <span style="font-size: 0.82rem; color: var(--text-dim); font-style: italic;">
+                                                                        <%= s.lastFeedback ? `"${s.lastFeedback}"` : t('dash.tkt_hof_no_fb') %>
+                                                                    </span>
+                                                                </td>
+                                                            </tr>
+                                                        <% }); %>
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        <% } else { %>
+                                            <div style="text-align: center; padding: 30px 20px; color: var(--text-dim);">
+                                                <p style="font-size: 0.85rem; margin: 0;"><%= t('dash.tkt_hof_empty') %></p>
+                                            </div>
+                                        <% } %>
+                                    </div>
+                                </div>
+                                <% const fullGroups=[ 
+                                    { id: 'standard' , name: t('dash.tkt_g_std') , icon: 'headset' , keys: [ 
+                                        { key: 'PANEL_CHANNEL_ID' , label: t('dash.tkt_k_panel_main') }, 
+                                        { key: 'CATEGORY_ID' , label: t('dash.tkt_k_cat_open') }, 
+                                        { key: 'CLOSED_TICKETS_CATEGORY_ID' , label: t('dash.tkt_k_cat_closed') }, 
+                                        { key: 'SUPPORT_ROLES' , label: t('dash.tkt_k_sup_roles') }, 
+                                        { key: 'TICKET_MANAGEMENT_ROLE_ID' , label: t('dash.tkt_k_mgmt_role') }, 
+                                        { key: 'TICKET_BLACKLIST_ROLE_ID' , label: t('dash.tkt_k_bl_role') }, 
+                                        { key: 'SUPPORT_LOG_CHANNEL_ID' , label: t('dash.tkt_k_logs') },
+                                        { key: 'TICKET_INACTIVITY_CLOSE', label: t('dash.tkt_inact_std'), type: 'toggle', description: t('dash.tkt_inact_desc') }
+                                    ] }, 
+                                    { id: 'staff' , name: t('dash.tkt_g_staff') , icon: 'user-shield' , keys: [ 
+                                        { key: 'STAFF_PANEL_CHANNEL_ID' , label: t('dash.tkt_k_staff_panel') }, 
+                                        { key: 'STAFF_CATEGORY_ID' , label: t('dash.tkt_k_staff_cat') }, 
+                                        { key: 'STAFF_CLOSED_CATEGORY_ID' , label: t('dash.tkt_k_staff_closed') }, 
+                                        { key: 'STAFF_ROLES' , label: t('dash.tkt_k_staff_roles') }, 
+                                        { key: 'STAFF_MANAGEMENT_ROLE_ID' , label: t('dash.tkt_k_mgmt_role') }, 
+                                        { key: 'STAFF_LOG_CHANNEL_ID' , label: t('dash.tkt_k_logs') },
+                                        { key: 'STAFF_INACTIVITY_CLOSE', label: t('dash.tkt_inact_staff'), type: 'toggle', description: t('dash.tkt_inact_desc') }
+                                    ] }, 
+                                    { id: 'ads' , name: t('dash.tkt_g_ads') , icon: 'ad' , keys: [ 
+                                        { key: 'ADS_PANEL_CHANNEL_ID' , label: t('dash.tkt_k_panel') }, 
+                                        { key: 'ADS_CATEGORY_ID' , label: t('dash.tkt_k_ads_cat') }, 
+                                        { key: 'ADS_CLOSED_CATEGORY_ID' , label: t('dash.tkt_k_ads_closed') }, 
+                                        { key: 'ADS_SUPPORT_ROLE_ID' , label: t('dash.tkt_k_ads_roles') }, 
+                                        { key: 'ADS_MANAGEMENT_ROLE_ID' , label: t('dash.tkt_k_mgmt_role') }, 
+                                        { key: 'ADS_LOG_CHANNEL_ID' , label: t('dash.tkt_k_logs') },
+                                        { key: 'ADS_INACTIVITY_CLOSE', label: t('dash.tkt_inact_ads'), type: 'toggle', description: t('dash.tkt_inact_desc') }
+                                    ] }, 
+                                    { id: 'girls' , name: t('dash.tkt_g_girls') , icon: 'female' , keys: [ 
+                                        { key: 'GIRLS_APPLY_PANEL_CHANNEL_ID' , label: t('dash.tkt_k_panel') }, 
+                                        { key: 'GIRLS_APPLY_CATEGORY_ID' , label: t('dash.tkt_k_cat_open') }, 
+                                        { key: 'GIRLS_APPLY_CLOSED_CATEGORY_ID' , label: t('dash.tkt_k_cat_closed') }, 
+                                        { key: 'GIRLS_APPLICATION_ROLE_ID' , label: t('dash.tkt_k_girls_roles') }, 
+                                        { key: 'GIRLS_APPLY_MANAGEMENT_ROLE_ID' , label: t('dash.tkt_k_mgmt_role') }, 
+                                        { key: 'GIRLS_APPLY_LOG_CHANNEL_ID' , label: t('dash.tkt_k_logs') },
+                                        { key: 'GIRLS_APPLY_INACTIVITY_CLOSE', label: t('dash.tkt_inact_girls'), type: 'toggle', description: t('dash.tkt_inact_desc') }
+                                    ] }, 
+                                    { id: 'apply' , name: t('dash.tkt_g_apply') , icon: 'clipboard-list' , keys: [ 
+                                        { key: 'APPLY_PANEL_CHANNEL_ID' , label: t('dash.tkt_k_panel') }, 
+                                        { key: 'APPLY_CATEGORY_ID' , label: t('dash.tkt_k_app_cat') }, 
+                                        { key: 'APPLY_CLOSED_CATEGORY_ID' , label: t('dash.tkt_k_closed') }, 
+                                        { key: 'APPLY_ROLES' , label: t('dash.tkt_k_app_roles') }, 
+                                        { key: 'APPLY_MANAGEMENT_ROLE_ID' , label: t('dash.tkt_k_mgmt_role') }, 
+                                        { key: 'APPLY_BLACKLIST_ROLE_ID' , label: t('dash.tkt_k_app_bl') }, 
+                                        { key: 'APPLY_LOG_CHANNEL_ID' , label: t('dash.tkt_k_logs') },
+                                        { key: 'APPLY_INACTIVITY_CLOSE', label: t('dash.tkt_inact_app'), type: 'toggle', description: t('dash.tkt_inact_desc') }
+                                    ] }, 
+                                    { id: 'responsibilities' , name: t('dash.tkt_g_resp') , icon: 'tasks' , keys: [ 
+                                        { key: 'RESPONSIBILITIES_PANEL_CHANNEL_ID' , label: t('dash.tkt_k_panel') }, 
+                                        { key: 'RESPONSIBILITIES_CATEGORY_ID' , label: t('dash.tkt_k_resp_cat') }, 
+                                        { key: 'RESPONSIBILITIES_CLOSED_CATEGORY_ID' , label: t('dash.tkt_k_closed') }, 
+                                        { key: 'RESPONSIBILITIES_SUPPORT_ROLE_ID' , label: t('dash.tkt_k_resp_roles') }, 
+                                        { key: 'RESPONSIBILITIES_MANAGEMENT_ROLE_ID' , label: t('dash.tkt_k_mgmt_role') }, 
+                                        { key: 'RESPONSIBILITIES_LOG_CHANNEL_ID' , label: t('dash.tkt_k_logs') },
+                                        { key: 'RESPONSIBILITIES_INACTIVITY_CLOSE', label: t('dash.tkt_inact_resp'), type: 'toggle', description: t('dash.tkt_inact_desc') }
+                                    ] }, 
+                                ];
+                                    fullGroups.forEach((group)=> {
+                                    %>
+                                    <div id="<%= group.id %>" class="tab-content fade-in">
+                                        <div class="panel-section-card glass-panel" style="border-radius: 20px; padding: 24px; width: 100%; margin-bottom: 24px;">
+                                            
+                                            <div class="panel-header-mini" style="display: flex; align-items: center; gap: 12px; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.05);">
+                                                <div class="panel-icon-mini" style="background: rgba(255, 60, 65, 0.1); color: var(--primary); width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,60,65,0.12);">
+                                                    <%- getTicketSvg(group.icon) %>
+                                                </div>
+                                                <div>
+                                                    <h3 style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-size: 0.95rem; font-weight: 800; color: #fff;"><%= t('dash.tkt_sec_prefix') %> <%= group.name %></h3>
+                                                    <p style="font-size: 0.78rem; color: var(--text-dim); margin-top: 2px;"><%= t('dash.tkt_sec_sub') %></p>
+                                                </div>
+                                            </div>
+
+                                            <div class="tickets-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px;">
+                                                <% group.keys.forEach(keyObj=> {
+                                                    const key = keyObj.key;
+                                                    const label = keyObj.label || key;
+                                                    const s = settings.find(st => st.key === key) || { key, value: '', label: label };
+                                                    const isRoleField = key.includes('ROLE');
+                                                    const isChannelField = key.includes('CHANNEL_ID') || key.includes('LOG_CHANNEL');
+                                                    const isCategoryField = key.includes('CATEGORY_ID');
+                                                    %>
+                                                    <% if (keyObj.type === 'toggle') { 
+                                                        const isChecked = s.value === true || s.value === 'true';
+                                                    %>
+                                                        <div class="input-group" style="margin-bottom: 0; grid-column: 1 / -1; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; gap: 16px;">
+                                                            <div style="flex: 1;">
+                                                                <label class="input-label" style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-size: 0.95rem; font-weight: 700; margin-bottom: 4px; display: flex; align-items: center; gap: 8px; color: #fff;">
+                                                                    <%- getIconsaxHelper('timer-1', 'width: 20px; height: 20px; color: var(--primary);') %>
+                                                                    <%= label %>
+                                                                </label>
+                                                                <p style="font-size: 0.8rem; color: var(--text-dim); margin: 0; line-height: 1.4;">
+                                                                    <%= keyObj.description || t('dash.tkt_inact_desc') %>
+                                                                </p>
+                                                            </div>
+                                                            <div class="toggle-switch-wrapper" style="display: flex; align-items: center; gap: 12px; margin: 0;">
+                                                                <span class="toggle-status-badge <%= isChecked ? 'status-enabled' : 'status-disabled' %>">
+                                                                    <%= isChecked ? t('dash.tkt_toggle_on') : t('dash.tkt_toggle_off') %>
+                                                                </span>
+                                                                <label class="switch-toggle">
+                                                                    <input type="checkbox" name="<%= key %>" value="true" <%= isChecked ? 'checked' : '' %> onchange="document.getElementById('saveBar')?.classList.add('visible', 'active', 'show')">
+                                                                    <span class="slider"></span>
+                                                                </label>
+                                                            </div>
+                                                        </div>
+                                                    <% } else { %>
+                                                    <div class="input-group" style="margin-bottom: 0;">
+                                                        <label class="input-label" style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-size: 0.88rem; margin-bottom: 6px;">
+                                                            <%= label %>
+                                                        </label>
+                                                        
+                                                        <% if (isRoleField) { 
+                                                            const rawVal = s.value || ''; 
+                                                            const allIds = Array.isArray(rawVal) ? rawVal.map(v => String(v).trim()) : String(rawVal).split(',').map(v => v.trim()).filter(Boolean); 
+                                                            const validRoles = allIds.map(id => roles.find(role => role.id === id)).filter(Boolean);
+                                                            const selectedIds = validRoles.map(r => r.id);
+                                                            const sanitizedVal = selectedIds.join(',');
+                                                            %>
+                                                            <div class="roles-multiselect glowing-input" style="border-radius: 10px; min-height: 42px; padding: 6px 12px;">
+                                                                <div class="selected-tags" id="tags-<%= s.key %>">
+                                                                    <% validRoles.forEach(r => { %>
+                                                                        <div class="role-tag" data-id="<%= r.id %>" data-key="<%= s.key %>" style="padding: 3px 8px; font-size: 0.8rem; border-radius: 6px;">
+                                                                            <span class="role-color-dot" style="--role-color: <%= r.color || '#99aab5' %>;"></span>
+                                                                            <%= r.name %>
+                                                                            <%- getIconsaxHelper('close-circle', 'width: 12px; height: 12px;', 'remove-tag-btn') %>
+                                                                        </div>
+                                                                    <% }); %>
+                                                                </div>
+                                                                <span class="placeholder <%= selectedIds.length > 0 ? 'hidden' : '' %>" style="font-size: 0.85rem;"><%= t('dash.rol_ph') %></span>
+                                                                <input type="hidden" name="<%= s.key %>" id="input-<%= s.key %>" value="<%= sanitizedVal %>">
+                                                                <div class="dropdown-menu glass-panel" style="border-radius: 12px;">
+                                                                    <input type="text" class="search-input-field" placeholder="<%= t('dash.rol_search') %>" onclick="event.stopPropagation()" style="font-size: 0.85rem; padding: 8px 12px; border-radius: 8px;">
+                                                                    <div class="options-list">
+                                                                        <% roles.forEach(role=> { %>
+                                                                            <div class="role-option <%= selectedIds.includes(role.id) ? 'selected' : '' %>" data-id="<%= role.id %>" data-name="<%= role.name %>" data-key="<%= s.key %>" style="font-size: 0.85rem; padding: 8px 12px;">
+                                                                                <span class="role-color-dot" style="--role-color: <%= role.color || '#99aab5' %>;"></span>
+                                                                                <%= role.name %>
+                                                                            </div>
+                                                                            <% }) %>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            
+                                                        <% } else if (isChannelField || isCategoryField) { 
+                                                            const currentValue=s.value || '' ; 
+                                                            const options=isChannelField ? channels : categories; 
+                                                            const selectedOpt=options.find(o=> o.id === currentValue);
+                                                            const selectId = 'select-' + key;
+                                                            %>
+                                                            <div class="roles-multiselect single-select glowing-input" id="<%= selectId %>" style="border-radius: 10px; min-height: 42px; padding: 6px 12px;">
+                                                                <div class="selected-tags">
+                                                                    <% if (selectedOpt) { %>
+                                                                        <div class="role-tag" data-id="<%= selectedOpt.id %>" data-key="<%= key %>" style="padding: 3px 8px; font-size: 0.8rem; border-radius: 6px;">
+                                                                            <%- getIconsaxHelper('close-circle', 'width: 12px; height: 12px; margin-right: 8px;', 'remove-tag-btn') %>
+                                                                            <%- getTicketSvg(isChannelField ? 'hashtag' : 'folder', 'role-tag-icon') %>
+                                                                            <%= selectedOpt.name %>
+                                                                        </div>
+                                                                        <% } %>
+                                                                        <span class="placeholder <%= selectedOpt ? 'hidden' : '' %>" style="font-size: 0.85rem;"><%= t('dash.set_select_ph') %></span>
+                                                                </div>
+                                                                <div class="dropdown-menu glass-panel" style="border-radius: 12px;">
+                                                                    <input type="text" class="search-input-field" placeholder="<%= t('dash.set_search_ph') %>" onclick="event.stopPropagation()" style="font-size: 0.85rem; padding: 8px 12px; border-radius: 8px;">
+                                                                    <div class="options-list">
+                                                                        <div class="role-option ${!currentValue ? 'selected' : ''}" data-id="" data-name="None" style="font-size: 0.85rem; padding: 8px 12px;">None</div>
+                                                                        <% options.forEach(opt=> { %>
+                                                                            <div class="role-option <%= opt.id === currentValue ? 'selected' : '' %>" data-id="<%= opt.id %>" data-name="<%= opt.name %>" data-key="<%= key %>" style="font-size: 0.85rem; padding: 8px 12px;">
+                                                                                <%- getTicketSvg(isChannelField ? 'hashtag' : 'folder', 'margin-left: 8px; opacity: 0.5;') %>
+                                                                                <%= opt.name %>
+                                                                            </div>
+                                                                            <% }) %>
+                                                                    </div>
+                                                                </div>
+                                                                <input type="hidden" name="<%= key %>" id="input-<%= key %>" value="<%= currentValue %>">
+                                                            </div>
+                                                            
+                                                        <% } else { %>
+                                                            <input type="text" class="glowing-input" style="border-radius: 10px; padding: 10px 14px; font-size: 0.88rem;" name="<%= s.key %>" value="<%= s.value %>" placeholder="<%= label %>">
+                                                        <% } %>
+                                                    </div>
+                                                    <% } %>
+                                                    <% }); %>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <% }); %>
+                            </div>
+                            
+                            <div class="save-bar" id="saveBar" style="border-radius: 100px;">
+                                <div class="save-bar-icon"
+                                    style="background: rgba(255, 255, 255, 0.08); color: #ffffff; box-shadow: 0 0 15px rgba(255, 255, 255, 0.1);">
+                                    <%- getTicketSvg('save') %>
+                                </div>
+                                <div class="save-bar-content">
+                                    <div class="save-bar-text">
+                                        <h3 style="font-family: var(--font-jakarta), 'Cairo', sans-serif;"><%= t('dash.azk_unsaved_t') %></h3>
+                                        <p><%= t('dash.tkt_unsaved_d') %></p>
+                                    </div>
+                                </div>
+                                <div class="save-bar-actions">
+                                    <button type="button" class="btn btn-undo discard-btn"
+                                        style="border-radius: 12px; height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;">
+                                        <%= t('dash.set_undo') %> <%- getTicketSvg('undo') %>
+                                    </button>
+                                    <button type="submit" class="btn btn-save-vibrant"
+                                        style="border-radius: 12px; height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;">
+                                        <%= t('dash.set_save') %> <%- getTicketSvg('circle-check') %>
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                        
+                        <%- include('partials/command-palette') %>
+                        <%- include('partials/notification-center') %>
+                        <%- include('partials/scripts') %>
+                        
+                        <script>
+                            window.showTab = function (tabId, btn) {
+                                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                                document.getElementById(tabId).classList.add('active');
+                                btn.classList.add('active');
+                            };
+
+                            window.closeLiveTicket = async function (channelId, btn) {
+                                if (!confirm("<%= t('dash.tkt_close_confirm') %>")) return;
+                                btn.disabled = true;
+                                const originalText = btn.innerHTML;
+                                btn.innerHTML = "<%= t('dash.tkt_closing') %>";
+                                try {
+                                    const res = await fetch('/dashboard/tickets/close/' + channelId, { method: 'POST' });
+                                    const data = await res.json();
+                                    if (data.success) {
+                                        const row = document.getElementById('ticket-row-' + channelId);
+                                        if (row) {
+                                            row.style.transition = 'all 0.3s ease';
+                                            row.style.opacity = '0';
+                                            row.style.transform = 'translateX(50px)';
+                                            setTimeout(() => row.remove(), 300);
+                                        }
+                                    } else {
+                                        alert(data.error || "<%= t('dash.tkt_close_err') %>");
+                                        btn.disabled = false;
+                                        btn.innerHTML = originalText;
+                                    }
+                                } catch (e) {
+                                    alert("<%= t('dash.tkt_conn_err') %>");
+                                    btn.disabled = false;
+                                    btn.innerHTML = originalText;
+                                }
+                            };
+                        </script>
+                    </div>
+                </div>
+        </div>
+    </body>
+
+</html>
