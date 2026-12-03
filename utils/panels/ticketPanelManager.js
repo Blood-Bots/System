@@ -39,7 +39,7 @@ async function initializeTicketPanel(client, oldChannelId = null) {
     const payload = {
       flags: MessageFlags.IsComponentsV2 | MessageFlags.IsPersistent,
       components: [panel],
-      files: asset.exists ? [asset.attachment] : [],
+      files: asset.exists && asset.attachment ? [asset.attachment] : [],
       attachments: [],
     };
 

@@ -99,7 +99,7 @@ async function initializeStaffPanel(client, oldChannelId = null) {
     const payload = {
       flags: MessageFlags.IsComponentsV2 | MessageFlags.IsPersistent,
       components: [container],
-      files: asset.exists ? [asset.attachment] : [],
+      files: asset.exists && asset.attachment ? [asset.attachment] : [],
       attachments: [],
     };
 

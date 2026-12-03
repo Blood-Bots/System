@@ -14,7 +14,7 @@ const { registerSlashCommands } = require('../../utils/core/registerSlashCommand
 const Giveaway = require('../../models/features/Giveaway');
 const { endGiveaway } = require('../../utils/features/giveawayUtils');
 const emojis = require('../../data/emojis');
-const { EmbedBuilder } = require("discord.js");
+const { EmbedBuilder, Events } = require("discord.js");
 const { loadAliases } = require('../../handlers/commandHandler');
 const { startPrisonChecker } = require('../../systems/moderation/prisonChecker');
 const configProvider = require('../../systems/core/configProvider');
@@ -118,7 +118,7 @@ function startGiveawayScheduler(client) {
   }, 60 * 1000);
 }
 module.exports = {
-  name: "clientReady",
+  name: Events.ClientReady,
   once: true,
   async execute(client) {
     logger.success("DISCORD", `${client.user.tag} is online and fully connected!`);

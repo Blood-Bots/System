@@ -25,7 +25,7 @@ Date.prototype.toLocaleTimeString = function(locales = 'en-US', options) {
 };
 
 require('./utils/core/errorInterceptor');
-const { Client, GatewayIntentBits, Partials } = require("discord.js");
+const { Client, GatewayIntentBits, Partials, Events } = require("discord.js");
 const connectDB = require("./config/database");
 const configProvider = require('./systems/core/configProvider');
 const initProcessHandlers = require('./utils/core/processHandlers');
@@ -96,7 +96,7 @@ logger.banner();
         initProtection(client);
         logger.success("PROTECTION", "Anti-Nuke & Firewall Security System initialized");
 
-        client.once("clientReady", () => {
+        client.once(Events.ClientReady, () => {
           const azkarScheduler = require('./systems/azkar/scheduler');
           azkarScheduler.init(client);
           logger.success("AZKAR", "Azkar & Islamic Scheduler System initialized");

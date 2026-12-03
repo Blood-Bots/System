@@ -135,6 +135,7 @@ function getAsset(nameOrKey) {
       ext,
       isGif: ext === '.gif',
       attachmentUrl: assetUrls[key],
+      attachment: null,
       meta,
     };
   }
