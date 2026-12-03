@@ -102,7 +102,7 @@ function buildHelpPanel(categories, selectedCategory = null, context = {}) {
   container.addActionRowComponents(selectRow);
 
   const openSourceBtn = new ButtonBuilder()
-    .setLabel(t('ui_utils.help_open_source', getBotLang(_cpI18n)))
+    .setLabel(t('ui_utils.help_open_source', lang))
     .setStyle(ButtonStyle.Link)
     .setURL("https://github.com/Blood-Bots/System");
 
@@ -110,12 +110,12 @@ function buildHelpPanel(categories, selectedCategory = null, context = {}) {
     const navRow = new ActionRowBuilder().addComponents(
       new ButtonBuilder()
         .setCustomId("help_page_prev")
-        .setLabel(t('ui_utils.help_prev', getBotLang(_cpI18n)))
+        .setLabel(t('ui_utils.help_prev', lang))
         .setStyle(ButtonStyle.Secondary)
         .setDisabled(currentPage <= 0),
       new ButtonBuilder()
         .setCustomId("help_page_next")
-        .setLabel(t('ui_utils.help_next', getBotLang(_cpI18n)))
+        .setLabel(t('ui_utils.help_next', lang))
         .setStyle(ButtonStyle.Secondary)
         .setDisabled(currentPage >= totalPages - 1),
       openSourceBtn

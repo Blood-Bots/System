@@ -122,7 +122,8 @@ module.exports = {
   once: true,
   async execute(client) {
     logger.success("DISCORD", `${client.user.tag} is online and fully connected!`);
-    await syncApplicationEmojis(client);
+    syncApplicationEmojis(client)
+      .catch(err => logger.warn("EMOJI_SYNC", `Application emoji sync error: ${err.message}`));
     loadAliases()
       .catch(err => logger.error("ALIASES", "Failed to load command aliases", err));
     client.user.setPresence({
