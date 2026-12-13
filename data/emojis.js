@@ -117,22 +117,22 @@ module.exports = {
   scroll: "<:2027verifiedwhite:1553393256891551776>",
   
   tempVoice: {
-    lock: "🔐",
-    unlock: "🔓",
-    privacy: "🔒",
-    limit: "👥",
-    rename: "📝",
-    invite: "📩",
-    trust: "👤",
-    untrust: "👤",
-    claim: "👑",
-    block: "🚫",
-    unblock: "✅",
-    kick: "👞",
-    text: "💬",
-    region: "🌐",
-    delete: "🗑️",
-    transfer: "↔️"
+    lock: "<:tv_lock:1581795795487957072>",
+    unlock: "<:tv_unlock:1581795797433852056>",
+    privacy: "<:tv_lock:1581795795487957072>",
+    limit: "<:tv_limit:1581795792782364722>",
+    rename: "<:tv_rename:1581795787992596622>",
+    invite: "<:tv_invite:1581795801934336051>",
+    trust: "<:tv_trust:1581795800168538113>",
+    untrust: "<:tv_trust:1581795800168538113>",
+    claim: "<:tv_claim:1581795996252241982>",
+    block: "<:tv_block:1581795998416511026>",
+    unblock: "<:tv_unblock:1581796000308400351>",
+    kick: "<:tv_kick:1581796002061623317>",
+    text: "<:tv_text:1581796003823091752>",
+    region: "<:tv_region:1581796005190434926>",
+    delete: "<:tv_delete:1581795803519787070>",
+    transfer: "<:tv_transfer:1581796007346315516>"
   }
 };
 

@@ -470,7 +470,7 @@ function getAssetSvg(iconName, customStyle = '') {
                             <%- getIconsaxHelper('tick-circle', 'width: 18px; height: 18px;') %>
                             <span id="btnSaveAllLabel"><%= lang === 'en' ? 'Save All' : 'حفظ الكل' %></span>
                         </button>
-                        <form action="/dashboard/assets/resync" method="POST" style="margin: 0;" onsubmit="return confirm('<%= t('dash.as_resync_confirm') %>')">
+                        <form action="/dashboard/assets/resync" method="POST" style="margin: 0;" data-confirm="<%= t('dash.as_resync_confirm') %>" onsubmit="return confirm(this.dataset.confirm)">
                             <input type="hidden" name="assetName" value="all">
                             <button type="submit" class="btn btn-save-vibrant" style="border-radius: 12px; height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 20px; background: #ffffff !important; color: #090a0d !important; font-weight: 800; border: none; cursor: pointer; box-shadow: 0 4px 20px rgba(255,255,255,0.15);">
                                 <%- getIconsaxHelper('magic-star', 'width: 18px; height: 18px;') %>
@@ -804,7 +804,7 @@ function getAssetSvg(iconName, customStyle = '') {
                 const btn = this.querySelector('button[type="submit"]');
                 if (btn) {
                     btn.disabled = true;
-                    btn.innerHTML = '<span style="display:inline-block; animation: spin 1s infinite linear;">↻</span> <%= t('dash.as_uploading') %>';
+                    btn.innerHTML = '<span style="display:inline-block; animation: spin 1s infinite linear;">↻</span> ' + "<%= t('dash.as_uploading') %>";
                 }
             });
         });

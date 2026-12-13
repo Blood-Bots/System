@@ -1,0 +1,296 @@
+<%- include('partials/head', { title: 'نظام الـ Embeds - Components V2' }) %>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex">
+  <%- include('partials/sidebar') %>
+
+  <div class="flex-1 flex flex-col min-w-0">
+    <%- include('partials/topbar', { pageTitle: 'نظام الـ Embeds (Components V2)' }) %>
+
+    <main class="p-6 max-w-7xl w-full mx-auto space-y-6">
+      <!-- Top Bar: Panel Selector & Actions -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3 flex-wrap">
+          <select id="panelSelect" class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm">
+            <option value="">+ إنشاء إيمبد جديد</option>
+            <% panels.forEach(p => { %>
+              <option value="<%= p.panelId %>"><%= p.name %> (<%= p.panelId %>)</option>
+            <% }) %>
+          </select>
+          <button onclick="savePanel()" class="bg-indigo-600 hover:bg-indigo-500 px-4 py-2 rounded-lg text-sm font-semibold">💾 حفظ</button>
+          <button onclick="sendPanel()" class="bg-emerald-600 hover:bg-emerald-500 px-4 py-2 rounded-lg text-sm font-semibold">🚀 إرسال للروم</button>
+          <button onclick="updatePanel()" class="bg-amber-600 hover:bg-amber-500 px-4 py-2 rounded-lg text-sm font-semibold">🔄 تحديث</button>
+          <button onclick="deletePanel()" class="bg-rose-600 hover:bg-rose-500 px-4 py-2 rounded-lg text-sm font-semibold">🗑️ حذف</button>
+        </div>
+        <span id="statusMsg" class="text-sm text-slate-400"></span>
+      </div>
+
+      <!-- General Settings -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">اسم الإيمبد</label>
+          <input id="panelName" type="text" placeholder="مثال: قوانين السيرفر" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">لون الإطار (Accent Color)</label>
+          <input id="panelColor" type="color" value="#5865F2" class="w-full h-10 bg-slate-800 border border-slate-700 rounded-lg px-1 py-1">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">الروم المستهدف</label>
+          <select id="panelChannel" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm">
+            <option value="">-- اختر الروم --</option>
+            <% textChannels.forEach(c => { %>
+              <option value="<%= c.id %>">#<%= c.name %></option>
+            <% }) %>
+          </select>
+        </div>
+      </div>
+
+      <!-- Add Block Buttons -->
+      <div class="flex flex-wrap gap-3">
+        <button onclick="addBlock('text')" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 px-4 py-2 rounded-lg text-sm">➕ إضافة نص</button>
+        <button onclick="addBlock('image')" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 px-4 py-2 rounded-lg text-sm">🖼️ إضافة صورة</button>
+        <button onclick="addBlock('buttons')" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 px-4 py-2 rounded-lg text-sm">🔘 إضافة سطر أزرار</button>
+        <button onclick="addBlock('select')" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 px-4 py-2 rounded-lg text-sm">📋 إضافة Select Menu</button>
+      </div>
+
+      <!-- Blocks Container -->
+      <div id="blocksContainer" class="space-y-4"></div>
+
+      <!-- Reaction Roles Section -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="font-semibold text-base">🎭 Reaction Roles (الرتب بالرياكشن)</h3>
+            <p class="text-xs text-slate-400">عند الضغط على الرياكشن يعطي الرول، وعند إزالته يسحب الرول.</p>
+          </div>
+          <button onclick="addReactionRole()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-1.5 rounded-lg text-xs">➕ إضافة رياكشن</button>
+        </div>
+        <div id="reactionRolesContainer" class="space-y-2"></div>
+      </div>
+    </main>
+  </div>
+
+  <%- include('partials/scripts') %>
+  <script>
+    const PANELS = <%- JSON.stringify(panels) %>;
+    const ROLES = <%- JSON.stringify(guildRoles) %>;
+
+    let currentPanelId = '';
+    let blocks = [];
+    let reactionRoles = [];
+
+    function uid() {
+      return Math.random().toString(36).slice(2, 8);
+    }
+
+    function setStatus(msg, isErr = false) {
+      const el = document.getElementById('statusMsg');
+      el.textContent = msg;
+      el.className = 'text-sm ' + (isErr ? 'text-rose-400' : 'text-emerald-400');
+    }
+
+    function roleOptionsHtml(selectedId) {
+      return '<option value="">-- بدون رول --</option>' + ROLES.map(r =>
+        `<option value="${r.id}" ${r.id === selectedId ? 'selected' : ''}>@${r.name}</option>`
+      ).join('');
+    }
+
+    document.getElementById('panelSelect').addEventListener('change', (e) => {
+      const id = e.target.value;
+      if (!id) {
+        currentPanelId = '';
+        document.getElementById('panelName').value = '';
+        document.getElementById('panelColor').value = '#5865F2';
+        document.getElementById('panelChannel').value = '';
+        blocks = [];
+        reactionRoles = [];
+      } else {
+        const p = PANELS.find(x => x.panelId === id);
+        if (!p) return;
+        currentPanelId = p.panelId;
+        document.getElementById('panelName').value = p.name || '';
+        document.getElementById('panelColor').value = p.accentColor || '#5865F2';
+        document.getElementById('panelChannel').value = p.channelId || '';
+        blocks = JSON.parse(JSON.stringify(p.blocks || []));
+        reactionRoles = JSON.parse(JSON.stringify(p.reactionRoles || []));
+      }
+      render();
+    });
+
+    function addBlock(type) {
+      if (type === 'text') blocks.push({ id: uid(), type: 'text', content: '' });
+      if (type === 'image') blocks.push({ id: uid(), type: 'image', imageUrl: '' });
+      if (type === 'buttons') blocks.push({ id: uid(), type: 'buttons', buttons: [newButton()] });
+      if (type === 'select') blocks.push({ id: uid(), type: 'select', placeholder: 'اختر خياراً...', options: [newOption()] });
+      render();
+    }
+
+    function newButton() {
+      return {
+        id: uid(), label: 'زر جديد', style: 'Primary', emoji: '', roleId: '',
+        response: { content: '', title: '', description: '', imageUrl: '', thumbnailUrl: '', color: '#5865F2', ephemeral: true }
+      };
+    }
+
+    function newOption() {
+      return {
+        id: uid(), label: 'خيار جديد', description: '', emoji: '',
+        response: { content: '', title: '', description: '', imageUrl: '', thumbnailUrl: '', color: '#5865F2', ephemeral: true }
+      };
+    }
+
+    function addReactionRole() {
+      reactionRoles.push({ emoji: '✅', roleId: '' });
+      render();
+    }
+
+    function renderResponseFields(resp, onChangePrefix) {
+      return `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2 p-2 bg-slate-950/60 rounded-lg border border-slate-800">
+          <input type="text" placeholder="نص الرد (Content)" value="${resp.content || ''}" onchange="${onChangePrefix}.content=this.value" class="bg-slate-800 border border-slate-700 rounded px-2 py-1 text-xs">
+          <input type="text" placeholder="عنوان الإيمبد (Title)" value="${resp.title || ''}" onchange="${onChangePrefix}.title=this.value" class="bg-slate-800 border border-slate-700 rounded px-2 py-1 text-xs">
+          <input type="text" placeholder="وصف الإيمبد (Description)" value="${resp.description || ''}" onchange="${onChangePrefix}.description=this.value" class="bg-slate-800 border border-slate-700 rounded px-2 py-1 text-xs md:col-span-2">
+          <input type="text" placeholder="رابط صورة كبيرة (Image URL)" value="${resp.imageUrl || ''}" onchange="${onChangePrefix}.imageUrl=this.value" class="bg-slate-800 border border-slate-700 rounded px-2 py-1 text-xs">
+          <input type="text" placeholder="رابط صورة مصغرة (Thumbnail URL)" value="${resp.thumbnailUrl || ''}" onchange="${onChangePrefix}.thumbnailUrl=this.value" class="bg-slate-800 border border-slate-700 rounded px-2 py-1 text-xs">
+          <label class="flex items-center gap-2 text-xs text-slate-300">
+            <input type="checkbox" ${resp.ephemeral !== false ? 'checked' : ''} onchange="${onChangePrefix}.ephemeral=this.checked"> رد خاص (Ephemeral)
+          </label>
+        </div>
+      `;
+    }
+
+    function render() {
+      const container = document.getElementById('blocksContainer');
+      container.innerHTML = blocks.map((b, bi) => {
+        let body = '';
+        if (b.type === 'text') {
+          body = `<textarea rows="3" placeholder="اكتب النص هنا..." onchange="blocks[${bi}].content=this.value" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 text-sm">${b.content || ''}</textarea>`;
+        } else if (b.type === 'image') {
+          body = `<input type="text" placeholder="رابط الصورة..." value="${b.imageUrl || ''}" onchange="blocks[${bi}].imageUrl=this.value" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm">`;
+        } else if (b.type === 'buttons') {
+          body = `
+            <div class="space-y-3">
+              ${(b.buttons || []).map((btn, bti) => `
+                <div class="p-3 bg-slate-800/60 border border-slate-700 rounded-lg space-y-2">
+                  <div class="flex flex-wrap gap-2 items-center">
+                    <input type="text" placeholder="اسم الزر" value="${btn.label || ''}" onchange="blocks[${bi}].buttons[${bti}].label=this.value" class="bg-slate-800 border border-slate-700 rounded px-2 py-1 text-xs">
+                    <select onchange="blocks[${bi}].buttons[${bti}].style=this.value" class="bg-slate-800 border border-slate-700 rounded px-2 py-1 text-xs">
+                      ${['Primary','Secondary','Success','Danger'].map(s => `<option value="${s}" ${btn.style===s?'selected':''}>${s}</option>`).join('')}
+                    </select>
+                    <input type="text" placeholder="إيموجي" value="${btn.emoji || ''}" onchange="blocks[${bi}].buttons[${bti}].emoji=this.value" class="w-20 bg-slate-800 border border-slate-700 rounded px-2 py-1 text-xs">
+                    <select onchange="blocks[${bi}].buttons[${bti}].roleId=this.value" class="bg-slate-800 border border-slate-700 rounded px-2 py-1 text-xs">
+                      ${roleOptionsHtml(btn.roleId)}
+                    </select>
+                    <button onclick="blocks[${bi}].buttons.splice(${bti},1);render()" class="text-rose-400 text-xs ml-auto">حذف الزر</button>
+                  </div>
+                  ${renderResponseFields(btn.response || {}, `blocks[${bi}].buttons[${bti}].response`)}
+                </div>
+              `).join('')}
+              ${(b.buttons || []).length < 5 ? `<button onclick="blocks[${bi}].buttons.push(newButton());render()" class="text-xs bg-slate-800 px-3 py-1 rounded border border-slate-700">➕ إضافة زر في نفس السطر</button>` : ''}
+            </div>
+          `;
+        } else if (b.type === 'select') {
+          body = `
+            <div class="space-y-3">
+              <input type="text" placeholder="Placeholder..." value="${b.placeholder || ''}" onchange="blocks[${bi}].placeholder=this.value" class="w-full bg-slate-800 border border-slate-700 rounded px-3 py-1.5 text-xs">
+              ${(b.options || []).map((opt, oi) => `
+                <div class="p-3 bg-slate-800/60 border border-slate-700 rounded-lg space-y-2">
+                  <div class="flex flex-wrap gap-2 items-center">
+                    <input type="text" placeholder="اسم الخيار" value="${opt.label || ''}" onchange="blocks[${bi}].options[${oi}].label=this.value" class="bg-slate-800 border border-slate-700 rounded px-2 py-1 text-xs">
+                    <input type="text" placeholder="وصف الخيار" value="${opt.description || ''}" onchange="blocks[${bi}].options[${oi}].description=this.value" class="bg-slate-800 border border-slate-700 rounded px-2 py-1 text-xs">
+                    <input type="text" placeholder="إيموجي" value="${opt.emoji || ''}" onchange="blocks[${bi}].options[${oi}].emoji=this.value" class="w-20 bg-slate-800 border border-slate-700 rounded px-2 py-1 text-xs">
+                    <button onclick="blocks[${bi}].options.splice(${oi},1);render()" class="text-rose-400 text-xs ml-auto">حذف الخيار</button>
+                  </div>
+                  ${renderResponseFields(opt.response || {}, `blocks[${bi}].options[${oi}].response`)}
+                </div>
+              `).join('')}
+              ${(b.options || []).length < 25 ? `<button onclick="blocks[${bi}].options.push(newOption());render()" class="text-xs bg-slate-800 px-3 py-1 rounded border border-slate-700">➕ إضافة خيار جديد</button>` : ''}
+            </div>
+          `;
+        }
+
+        return `
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase text-indigo-400">سطر #${bi + 1} — ${b.type}</span>
+              <button onclick="blocks.splice(${bi},1);render()" class="text-xs text-rose-400 hover:underline">حذف السطر</button>
+            </div>
+            ${body}
+          </div>
+        `;
+      }).join('');
+
+      const rrContainer = document.getElementById('reactionRolesContainer');
+      rrContainer.innerHTML = reactionRoles.map((rr, ri) => `
+        <div class="flex items-center gap-2">
+          <input type="text" placeholder="الإيموجي (مثال: ✅)" value="${rr.emoji || ''}" onchange="reactionRoles[${ri}].emoji=this.value" class="w-28 bg-slate-800 border border-slate-700 rounded px-2 py-1.5 text-sm">
+          <select onchange="reactionRoles[${ri}].roleId=this.value" class="flex-1 bg-slate-800 border border-slate-700 rounded px-2 py-1.5 text-sm">
+            ${roleOptionsHtml(rr.roleId)}
+          </select>
+          <button onclick="reactionRoles.splice(${ri},1);render()" class="text-rose-400 text-xs px-2">حذف</button>
+        </div>
+      `).join('');
+    }
+
+    async function savePanel() {
+      const res = await fetch('/api/embeds/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          panelId: currentPanelId,
+          name: document.getElementById('panelName').value,
+          accentColor: document.getElementById('panelColor').value,
+          channelId: document.getElementById('panelChannel').value,
+          blocks,
+          reactionRoles,
+        })
+      });
+      const data = await res.json();
+      if (!data.ok) return setStatus('❌ ' + data.error, true);
+      currentPanelId = data.panel.panelId;
+      setStatus('✅ تم الحفظ بنجاح! (' + currentPanelId + ')');
+      return data.panel;
+    }
+
+    async function sendPanel() {
+      const saved = await savePanel();
+      if (!saved) return;
+      const channelId = document.getElementById('panelChannel').value;
+      const res = await fetch('/api/embeds/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ panelId: currentPanelId, channelId })
+      });
+      const data = await res.json();
+      if (!data.ok) return setStatus('❌ ' + data.error, true);
+      setStatus('🚀 تم الإرسال للروم بنجاح!');
+    }
+
+    async function updatePanel() {
+      const saved = await savePanel();
+      if (!saved) return;
+      const res = await fetch('/api/embeds/update', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ panelId: currentPanelId })
+      });
+      const data = await res.json();
+      if (!data.ok) return setStatus('❌ ' + data.error, true);
+      setStatus('🔄 تم تحديث الرسالة في الديسكورد بنجاح!');
+    }
+
+    async function deletePanel() {
+      if (!currentPanelId) return;
+      const res = await fetch('/api/embeds/delete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ panelId: currentPanelId })
+      });
+      const data = await res.json();
+      if (data.ok) location.reload();
+    }
+
+    render();
+  </script>
+</body>
+</html>
+

@@ -31,6 +31,7 @@ const boostRoutes = require('./routes/boost');
 const levelsRoutes = require('./routes/levels');
 const azkarRoutes = require('./routes/azkar');
 const assetsRoutes = require('./routes/assets');
+const embedsRoutes = require('./routes/embeds');
 
 function init(client) {
     const app = express();
@@ -188,6 +189,7 @@ function init(client) {
     app.use("/", levelsRoutes(client, checkAdminMiddleware));
     app.use("/", azkarRoutes(client, checkAdminMiddleware));
     app.use("/", assetsRoutes(client, checkAdminMiddleware));
+    app.use("/", embedsRoutes(client, checkAdminMiddleware));
 
     app.get("/", (req, res) => res.redirect("/dashboard"));
 

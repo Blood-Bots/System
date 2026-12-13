@@ -59,6 +59,8 @@ module.exports = {
     if (interaction.isButton() || interaction.isStringSelectMenu() || interaction.isChannelSelectMenu?.()) {
       const { handleProtectionInteractions } = require('../../handlers/interactions/protectionInteractionHandler');
       if (await handleProtectionInteractions(interaction).catch((err) => { console.error('Protection Interaction Error:', err); return false; })) return;
+      const { handleCustomEmbedInteraction } = require('../../handlers/interactions/customEmbedHandler');
+      if (await handleCustomEmbedInteraction(interaction).catch((err) => { console.error('CustomEmbed Interaction Error:', err); return false; })) return;
     }
 
     if (interaction.isStringSelectMenu() || interaction.isChannelSelectMenu?.()) {
