@@ -464,7 +464,12 @@ function getAssetSvg(iconName, customStyle = '') {
                         </p>
                     </div>
 
-                    <div class="assets-header-actions fade-in">
+                    <div class="assets-header-actions fade-in" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                        <button type="button" id="btnSaveAllAssets" onclick="saveAllAssets()" disabled
+                                style="border-radius: 12px; height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 20px; background: rgba(34, 197, 94, 0.15); color: #86efac; font-weight: 800; border: 1px solid rgba(34, 197, 94, 0.3); cursor: not-allowed; opacity: 0.55; transition: all 0.2s;">
+                            <%- getIconsaxHelper('tick-circle', 'width: 18px; height: 18px;') %>
+                            <span id="btnSaveAllLabel"><%= lang === 'en' ? 'Save All' : 'حفظ الكل' %></span>
+                        </button>
                         <form action="/dashboard/assets/resync" method="POST" style="margin: 0;" onsubmit="return confirm('<%= t('dash.as_resync_confirm') %>')">
                             <input type="hidden" name="assetName" value="all">
                             <button type="submit" class="btn btn-save-vibrant" style="border-radius: 12px; height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 20px; background: #ffffff !important; color: #090a0d !important; font-weight: 800; border: none; cursor: pointer; box-shadow: 0 4px 20px rgba(255,255,255,0.15);">
@@ -542,10 +547,11 @@ function getAssetSvg(iconName, customStyle = '') {
                             <p class="asset-desc"><%= asset.description || t('dash.as_desc_default') %></p>
 
                             <div class="asset-preview-box <%= isLine ? 'is-line-img' : '' %>" 
-                                 onclick="openZoomModal('/assets/<%= asset.filename %>?t=<%= asset.timestamp %>', '<%= asset.title || asset.filename %>')"
+                                 onclick="openZoomModal('<%= asset.url %>', '<%= asset.title || asset.filename %>')"
                                  title="<%= t('dash.as_zoom_tt') %>">
                                 <% if (asset.exists) { %>
-                                    <img src="/assets/<%= asset.filename %>?t=<%= asset.timestamp %>" 
+                                    <img src="<%= asset.url %>" 
+                                         data-original-src="<%= asset.url %>"
                                          alt="<%= asset.title %>" 
                                          id="preview-img-<%= asset.key %>"
                                          class="asset-preview-img">
@@ -666,6 +672,69 @@ function getAssetSvg(iconName, customStyle = '') {
             });
         }
 
+        function updateSaveAllButton() {
+            const inputs = document.querySelectorAll('input[id^="file-input-"]');
+            let count = 0;
+            inputs.forEach(inp => {
+                if (inp.files && inp.files.length > 0) count++;
+            });
+            const btn = document.getElementById('btnSaveAllAssets');
+            const label = document.getElementById('btnSaveAllLabel');
+            if (!btn || !label) return;
+            const baseText = '<%= lang === "en" ? "Save All" : "حفظ الكل" %>';
+            if (count > 0) {
+                btn.disabled = false;
+                btn.style.background = '#22c55e';
+                btn.style.color = '#ffffff';
+                btn.style.borderColor = '#22c55e';
+                btn.style.cursor = 'pointer';
+                btn.style.opacity = '1';
+                label.textContent = `${baseText} (${count})`;
+            } else {
+                btn.disabled = true;
+                btn.style.background = 'rgba(34, 197, 94, 0.15)';
+                btn.style.color = '#86efac';
+                btn.style.borderColor = 'rgba(34, 197, 94, 0.3)';
+                btn.style.cursor = 'not-allowed';
+                btn.style.opacity = '0.55';
+                label.textContent = baseText;
+            }
+        }
+
+        async function saveAllAssets() {
+            const inputs = document.querySelectorAll('input[id^="file-input-"]');
+            const formData = new FormData();
+            let count = 0;
+            inputs.forEach(inp => {
+                if (inp.files && inp.files[0]) {
+                    const key = inp.id.replace('file-input-', '');
+                    formData.append('image_' + key, inp.files[0]);
+                    count++;
+                }
+            });
+            if (count === 0) return;
+
+            const btn = document.getElementById('btnSaveAllAssets');
+            const label = document.getElementById('btnSaveAllLabel');
+            btn.disabled = true;
+            btn.style.cursor = 'wait';
+            label.innerHTML = '<span style="display:inline-block; animation: spin 1s infinite linear;">↻</span> <%= t("dash.as_uploading") %>';
+
+            try {
+                const res = await fetch('/dashboard/assets/upload-batch', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    throw new Error(data.error || 'Upload failed');
+                }
+                window.location.href = '/dashboard/assets?success=' + encodeURIComponent(data.message);
+            } catch (err) {
+                window.location.href = '/dashboard/assets?error=' + encodeURIComponent(err.message);
+            }
+        }
+
         function handleFileChosen(input, filename) {
             if (input.files && input.files[0]) {
                 const file = input.files[0];
@@ -687,6 +756,7 @@ function getAssetSvg(iconName, customStyle = '') {
                     }
                 };
                 reader.readAsDataURL(file);
+                updateSaveAllButton();
             }
         }
 
@@ -694,13 +764,18 @@ function getAssetSvg(iconName, customStyle = '') {
             const input = document.getElementById('file-input-' + filename);
             const infoBox = document.getElementById('file-info-' + filename);
             const submitBtn = document.getElementById('btn-submit-' + filename);
+            const previewImg = document.getElementById('preview-img-' + filename);
             if (input) input.value = '';
             if (infoBox) infoBox.style.display = 'none';
+            if (previewImg && previewImg.dataset.originalSrc) {
+                previewImg.src = previewImg.dataset.originalSrc;
+            }
             if (submitBtn) {
                 submitBtn.disabled = true;
                 submitBtn.style.background = '#ffffff';
                 submitBtn.style.color = '#090a0d';
             }
+            updateSaveAllButton();
         }
 
         document.querySelectorAll('.asset-dropzone').forEach(dropzone => {

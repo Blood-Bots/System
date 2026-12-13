@@ -65,6 +65,50 @@ const upload = multer({
     fileFilter: imageFileFilter,
 });
 
+const uploadBatch = multer({
+    storage,
+    limits: createMulterLimits({ maxFileSizeMB: 10, maxFiles: 20, maxFields: 40 }),
+    fileFilter: imageFileFilter,
+});
+
+async function saveUploadedAsset(normKey, filePath, originalName) {
+    const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+    const apiKey = process.env.CLOUDINARY_API_KEY;
+    const apiSecret = process.env.CLOUDINARY_API_SECRET;
+
+    if (cloudName && apiKey && apiSecret) {
+        const timestamp = Math.floor(Date.now() / 1000);
+        const folder = 'blood_system';
+        const sigStr = `folder=${folder}&overwrite=true&public_id=${normKey}&timestamp=${timestamp}${apiSecret}`;
+        const signature = crypto.createHash('sha1').update(sigStr).digest('hex');
+
+        const buf = fs.readFileSync(filePath);
+        const form = new FormData();
+        form.append('file', new Blob([buf]));
+        form.append('api_key', apiKey);
+        form.append('timestamp', String(timestamp));
+        form.append('folder', folder);
+        form.append('public_id', normKey);
+        form.append('overwrite', 'true');
+        form.append('signature', signature);
+
+        const cloudRes = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
+            method: 'POST',
+            body: form,
+        });
+        const cloudData = await cloudRes.json();
+        if (!cloudRes.ok || !cloudData.secure_url) {
+            throw new Error(cloudData?.error?.message || 'Cloudinary upload failed');
+        }
+
+        const currentUrls = configProvider.get('ASSET_URLS') || {};
+        await configProvider.set('ASSET_URLS', { ...currentUrls, [normKey]: cloudData.secure_url });
+        return getAsset(normKey);
+    }
+
+    return saveAsset(normKey, filePath, originalName);
+}
+
 module.exports = (client, checkAdminMiddleware) => {
     const router = express.Router();
 
@@ -90,14 +134,17 @@ module.exports = (client, checkAdminMiddleware) => {
             }
 
             const meta = asset.meta || {};
+            const timestamp = mtime ? new Date(mtime).getTime() : Date.now();
             return {
                 key: asset.key,
                 filename: asset.filename,
                 exists: asset.exists,
+                isExternal: Boolean(asset.isExternal),
+                url: asset.isExternal ? asset.url : `/assets/${asset.filename}?t=${timestamp}`,
                 size,
                 formattedSize,
                 mtime,
-                timestamp: mtime ? new Date(mtime).getTime() : Date.now(),
+                timestamp,
                 isGif: asset.isGif,
                 ext: asset.ext,
                 ...meta,
@@ -139,44 +186,8 @@ module.exports = (client, checkAdminMiddleware) => {
         }
 
         try {
-            let updatedAsset;
-            const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
-            const apiKey = process.env.CLOUDINARY_API_KEY;
-            const apiSecret = process.env.CLOUDINARY_API_SECRET;
-
-            if (cloudName && apiKey && apiSecret) {
-                const timestamp = Math.floor(Date.now() / 1000);
-                const folder = 'blood_system';
-                const sigStr = `folder=${folder}&overwrite=true&public_id=${normKey}&timestamp=${timestamp}${apiSecret}`;
-                const signature = crypto.createHash('sha1').update(sigStr).digest('hex');
-
-                const buf = fs.readFileSync(req.file.path);
-                const form = new FormData();
-                form.append('file', new Blob([buf]));
-                form.append('api_key', apiKey);
-                form.append('timestamp', String(timestamp));
-                form.append('folder', folder);
-                form.append('public_id', normKey);
-                form.append('overwrite', 'true');
-                form.append('signature', signature);
-
-                const cloudRes = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/image/upload`, {
-                    method: 'POST',
-                    body: form,
-                });
-                const cloudData = await cloudRes.json();
-                if (!cloudRes.ok || !cloudData.secure_url) {
-                    throw new Error(cloudData?.error?.message || 'Cloudinary upload failed');
-                }
-
-                const currentUrls = configProvider.get('ASSET_URLS') || {};
-                await configProvider.set('ASSET_URLS', { ...currentUrls, [normKey]: cloudData.secure_url });
-                cleanupTmp();
-                updatedAsset = getAsset(normKey);
-            } else {
-                updatedAsset = saveAsset(normKey, req.file.path, req.file.originalname);
-                cleanupTmp();
-            }
+            const updatedAsset = await saveUploadedAsset(normKey, req.file.path, req.file.originalname);
+            cleanupTmp();
 
             const panels = ASSET_PANEL_MAP[normKey] || [];
             for (const initFn of panels) {
@@ -192,6 +203,56 @@ module.exports = (client, checkAdminMiddleware) => {
             cleanupTmp();
             console.error('[ASSETS UPLOAD ERROR]', err);
             return res.redirect('/dashboard/assets?error=' + encodeURIComponent(t('dash_routes.assets_save_error', lang, { err: err.message })));
+        }
+    });
+
+    router.post('/dashboard/assets/upload-batch', checkAdminMiddleware, uploadBatch.any(), async (req, res) => {
+        const lang = res.locals.lang || 'ar';
+        const files = req.files || [];
+        const cleanupAll = () => {
+            for (const f of files) {
+                if (f && f.path && fs.existsSync(f.path)) {
+                    try { fs.unlinkSync(f.path); } catch (e) {}
+                }
+            }
+        };
+
+        if (!files.length) {
+            return res.status(400).json({ success: false, error: t('dash_routes.assets_no_file', lang) });
+        }
+
+        try {
+            const panelFns = new Set();
+            let uploadedCount = 0;
+
+            for (const file of files) {
+                const rawKey = (file.fieldname || '').replace(/^image_/, '');
+                const normKey = normalizeAssetKey(rawKey);
+                if (!normKey || !ASSET_DEFINITIONS[normKey]) continue;
+
+                await saveUploadedAsset(normKey, file.path, file.originalname);
+                uploadedCount++;
+
+                const panels = ASSET_PANEL_MAP[normKey] || [];
+                for (const fn of panels) panelFns.add(fn);
+            }
+
+            cleanupAll();
+
+            for (const initFn of panelFns) {
+                initFn(client).catch(err =>
+                    console.error('[ASSETS BATCH] Error updating panel:', err)
+                );
+            }
+
+            const msg = lang === 'en'
+                ? `Saved and uploaded ${uploadedCount} image(s) successfully.`
+                : `تم حفظ ورفع ${uploadedCount} صور بنجاح وتحديث البانلات.`;
+            return res.json({ success: true, count: uploadedCount, message: msg });
+        } catch (err) {
+            cleanupAll();
+            console.error('[ASSETS BATCH UPLOAD ERROR]', err);
+            return res.status(500).json({ success: false, error: t('dash_routes.assets_save_error', lang, { err: err.message }) });
         }
     });
 
