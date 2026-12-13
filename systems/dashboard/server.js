@@ -1,5 +1,4 @@
 const express = require("express");
-const crypto = require("crypto");
 const passport = require("passport");
 const DiscordStrategy = require("passport-discord").Strategy;
 const session = require("express-session");
@@ -14,6 +13,7 @@ const {
     createRateLimiter,
     sameOriginCsrf,
 } = require('./middleware/security');
+const { getOrCreateSecret } = require('../../utils/core/secretStore');
 
 const authRoutes = require('./routes/auth');
 const apiRoutes = require('./routes/api');
@@ -43,10 +43,7 @@ function init(client) {
     const baseUrl = (process.env.BASE_URL || `http://localhost:${PORT}`).replace(/\/$/, "");
     const CALLBACK_URL = `${baseUrl}/auth/discord/callback`;
 
-    const sessionSecret = process.env.SESSION_SECRET || crypto.randomBytes(32).toString("hex");
-    if (!process.env.SESSION_SECRET) {
-        logger.warn("SECURITY", "SESSION_SECRET is not set in .env; generated an ephemeral secret for this session.");
-    }
+    const sessionSecret = getOrCreateSecret("SESSION_SECRET");
 
     app.set("view engine", "ejs");
     app.set("views", path.join(__dirname, "..", "..", "views"));

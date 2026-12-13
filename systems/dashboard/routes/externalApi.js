@@ -4,6 +4,7 @@ const UserStats = require('../../../models/users/UserStats');
 const configProvider = require('../../core/configProvider');
 const { pull } = require('../../core/bloodBridgeOutbox');
 const { isValidDiscordId } = require('../middleware/security');
+const { getOrCreateSecret } = require('../../../utils/core/secretStore');
 
 module.exports = () => {
     const router = express.Router();
@@ -16,7 +17,7 @@ module.exports = () => {
 
     function hasValidApiKey(req) {
         if (req.query.apiKey || req.query.key || req.query.api_key) return false;
-        const apiKey = process.env.EXTERNAL_API_KEY || process.env.BLOOD_API_KEY || process.env.BRIDGE_API_KEY;
+        const apiKey = process.env.EXTERNAL_API_KEY || process.env.BLOOD_API_KEY || process.env.BRIDGE_API_KEY || getOrCreateSecret('EXTERNAL_API_KEY');
         if (!apiKey) return false;
         return req.get('x-api-key') === apiKey;
     }
