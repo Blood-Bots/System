@@ -22,7 +22,8 @@ module.exports = (client, checkAdminMiddleware) => {
             const type = req.query.type || 'messages';
             const period = req.query.period || 'total';
             const search = req.query.search ? req.query.search.trim().toLowerCase() : '';
-            const page = parseInt(req.query.page) || 1;
+            const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+            const requestedLimit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 25));
             const limit = parseInt(req.query.limit) || 20;
 
             const UserStats = require('../../../models/users/UserStats');
@@ -102,9 +103,10 @@ module.exports = (client, checkAdminMiddleware) => {
             }
 
             const totalCount = formatted.length;
-            const totalPages = Math.ceil(totalCount / limit) || 1;
-            const startIndex = (page - 1) * limit;
-            const paginated = formatted.slice(startIndex, startIndex + limit);
+            const totalPages = Math.ceil(totalCount / requestedLimit) || 1;
+            const safePage = Math.min(page, totalPages);
+            const startIndex = (safePage - 1) * requestedLimit;
+            const paginated = formatted.slice(startIndex, startIndex + requestedLimit);
 
             res.json({
                 success: true,
@@ -112,7 +114,7 @@ module.exports = (client, checkAdminMiddleware) => {
                 period,
                 totalCount,
                 totalPages,
-                currentPage: page,
+                currentPage: safePage,
                 users: paginated
             });
         } catch (err) {

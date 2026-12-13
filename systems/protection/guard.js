@@ -40,23 +40,33 @@ const auditLogTypes = {
     "protection-event-update": AuditLogEvent.GuildScheduledEventUpdate
 };
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 async function fetchAuditEntry(guild, auditType, targetId) {
-    if (!guild.members.me?.permissions.has("ViewAuditLog")) return null;
+    const me = guild.members.me || await guild.members.fetchMe().catch(() => null);
+    if (!me?.permissions.has("ViewAuditLog")) return null;
 
-    const logs = await guild.fetchAuditLogs({
-        type: auditType,
-        limit: 15
-    }).catch(() => null);
+    for (let attempt = 0; attempt < 3; attempt++) {
+        if (attempt > 0) await sleep(300);
 
-    if (!logs) return null;
+        const logs = await guild.fetchAuditLogs({
+            type: auditType,
+            limit: 15
+        }).catch(() => null);
 
-    const now = Date.now();
+        if (!logs) continue;
 
-    return logs.entries.find(entry => {
-        const isFresh = now - entry.createdTimestamp < 20000;
-        const targetMatches = !targetId || entry.target?.id === targetId;
-        return isFresh && targetMatches;
-    }) || null;
+        const now = Date.now();
+        const found = logs.entries.find(entry => {
+            const isFresh = now - entry.createdTimestamp < 20000;
+            const targetMatches = !targetId || entry.target?.id === targetId;
+            return isFresh && targetMatches;
+        });
+
+        if (found) return found;
+    }
+
+    return null;
 }
 
 async function handleProtection({ guild, protectionType, auditType, targetId, reason, restore, channelId = null }) {

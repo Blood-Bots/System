@@ -39,6 +39,7 @@ async function startRoleMonitor(client) {
             const targetMembers = members.filter(m => m.roles.cache.has(TARGET_ROLE_ID));
             for (const [, member] of targetMembers) {
                 await member.roles.remove(TARGET_ROLE_ID, "Initial cleanup").catch(() => {});
+                await new Promise((r) => setTimeout(r, 150));
             }
         } catch (e) {}
     }

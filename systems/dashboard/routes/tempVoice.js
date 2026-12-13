@@ -5,6 +5,7 @@ const configProvider = require('../../core/configProvider');
 const TempVoiceConfig = require('../../../models/guild/TempVoiceConfig');
 const { getCommonData } = require('../middlewares');
 const multer = require('multer');
+const { imageFileFilter, createMulterLimits } = require('../middleware/security');
 
 const tempVoiceStorage = multer.diskStorage({
     destination: (req, file, cb) => {
@@ -17,7 +18,11 @@ const tempVoiceStorage = multer.diskStorage({
         cb(null, `tempvoice_${guildId}_${Date.now()}${path.extname(file.originalname)}`);
     }
 });
-const uploadTempVoice = multer({ storage: tempVoiceStorage });
+const uploadTempVoice = multer({
+    storage: tempVoiceStorage,
+    limits: createMulterLimits({ maxFileSizeMB: 8, maxFiles: 1, maxFields: 30 }),
+    fileFilter: imageFileFilter
+});
 
 module.exports = (client, checkAdminMiddleware) => {
     const router = express.Router();

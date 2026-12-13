@@ -1,5 +1,12 @@
 require("dotenv").config();
 
+const REQUIRED_ENV_VARS = ["DISCORD_TOKEN", "MONGODB_URI"];
+const missingEnvVars = REQUIRED_ENV_VARS.filter((k) => !process.env[k] || !String(process.env[k]).trim());
+if (missingEnvVars.length > 0) {
+  console.error(`[BOOT] Missing required environment variables: ${missingEnvVars.join(", ")}`);
+  process.exit(1);
+}
+
 const origNumToLocale = Number.prototype.toLocaleString;
 Number.prototype.toLocaleString = function(locales = 'en-US', options) {
   if (!locales || (typeof locales === 'string' && locales.startsWith('ar'))) locales = 'en-US';

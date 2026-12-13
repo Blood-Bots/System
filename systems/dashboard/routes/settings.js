@@ -6,6 +6,7 @@ const Settings = require('../../../models/guild/Settings');
 const Welcome = require('../../../models/features/Welcome');
 const { getCommonData, keyToPanelInit, clearCommonDataCache } = require('../middlewares');
 const multer = require('multer');
+const { imageFileFilter, createMulterLimits } = require('../middleware/security');
 const { t: tr } = require('../../../utils/core/i18n');
 
 const { initializeTicketPanel } = require('../../../utils/panels/ticketPanelManager');
@@ -27,10 +28,15 @@ const storage = multer.diskStorage({
         cb(null, `welcome_${guildId}_${Date.now()}${path.extname(file.originalname)}`);
     }
 });
-const upload = multer({ storage });
+const upload = multer({
+    storage,
+    limits: createMulterLimits({ maxFileSizeMB: 8, maxFiles: 1, maxFields: 40 }),
+    fileFilter: imageFileFilter
+});
 const memoryUpload = multer({ 
     storage: multer.memoryStorage(), 
-    limits: { fileSize: 8 * 1024 * 1024 } 
+    limits: createMulterLimits({ maxFileSizeMB: 8, maxFiles: 1, maxFields: 40 }),
+    fileFilter: imageFileFilter
 });
 
 function parseArrayValue(val) {

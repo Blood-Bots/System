@@ -75,18 +75,18 @@ async function canActOnExecutor(guild, executorId, actionType = 'ban') {
     if (!executorId || executorId === guild.client.user.id || executorId === guild.ownerId) return false;
 
     const botMember = guild.members.me || await guild.members.fetchMe().catch(() => null);
-    const executorMember = await guild.members.fetch(executorId).catch(() => null);
+    if (!botMember) return false;
 
-    if (!botMember || !executorMember) return false;
+    const executorMember = await guild.members.fetch(executorId).catch(() => null);
 
     if (actionType === 'ban') {
         if (!botMember.permissions.has(PermissionsBitField.Flags.BanMembers)) return false;
-        if (!executorMember.bannable) return false;
+        if (executorMember && !executorMember.bannable) return false;
     } else if (actionType === 'kick') {
-        if (!botMember.permissions.has(PermissionsBitField.Flags.KickMembers)) return false;
+        if (!executorMember || !botMember.permissions.has(PermissionsBitField.Flags.KickMembers)) return false;
         if (!executorMember.kickable) return false;
     } else if (actionType === 'removeRoles') {
-        if (!botMember.permissions.has(PermissionsBitField.Flags.ManageRoles)) return false;
+        if (!executorMember || !botMember.permissions.has(PermissionsBitField.Flags.ManageRoles)) return false;
         if (botMember.roles.highest.position <= executorMember.roles.highest.position) return false;
     }
 

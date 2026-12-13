@@ -3,20 +3,22 @@ const { statsEmitter } = require('../../core/stats/statsTracking');
 const UserStats = require('../../../models/users/UserStats');
 const configProvider = require('../../core/configProvider');
 const { pull } = require('../../core/bloodBridgeOutbox');
+const { isValidDiscordId } = require('../middleware/security');
 
 module.exports = () => {
     const router = express.Router();
 
     router.get('/api/bridge/:bridgeKey/pull/:afterId', (req, res) => {
         const expected = process.env.BLOOD_API_KEY || process.env.BRIDGE_API_KEY || '';
-        if (expected && req.params.bridgeKey !== expected) return res.status(401).json({ ok: false, error: 'Unauthorized' });
+        if (!expected || req.params.bridgeKey !== expected) return res.status(401).json({ ok: false, error: 'Unauthorized' });
         res.json({ ok: true, ...pull(req.params.afterId) });
     });
 
     function hasValidApiKey(req) {
+        if (req.query.apiKey || req.query.key || req.query.api_key) return false;
         const apiKey = process.env.EXTERNAL_API_KEY || process.env.BLOOD_API_KEY || process.env.BRIDGE_API_KEY;
-        if (!apiKey) return true;
-        return req.get('x-api-key') === apiKey || req.query.apiKey === apiKey;
+        if (!apiKey) return false;
+        return req.get('x-api-key') === apiKey;
     }
 
     router.get('/api/external/users/:userId/messages', async (req, res) => {
@@ -26,6 +28,9 @@ module.exports = () => {
 
         const { userId } = req.params;
         const guildId = req.query.guildId || configProvider.get('GUILD_ID');
+        if (!isValidDiscordId(userId) || (guildId && !isValidDiscordId(String(guildId)))) {
+            return res.status(400).json({ ok: false, error: 'Invalid Discord ID' });
+        }
 
         try {
             const stats = await UserStats.findOne({ userId, guildId }).lean();

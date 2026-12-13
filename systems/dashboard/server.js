@@ -1,4 +1,5 @@
 const express = require("express");
+const crypto = require("crypto");
 const passport = require("passport");
 const DiscordStrategy = require("passport-discord").Strategy;
 const session = require("express-session");
@@ -8,6 +9,11 @@ const configProvider = require('../core/configProvider');
 const logger = require('../../utils/core/logger');
 
 const { checkAdmin, getCommonData } = require('./middlewares');
+const {
+    securityHeaders,
+    createRateLimiter,
+    sameOriginCsrf,
+} = require('./middleware/security');
 
 const authRoutes = require('./routes/auth');
 const apiRoutes = require('./routes/api');
@@ -28,12 +34,19 @@ const assetsRoutes = require('./routes/assets');
 
 function init(client) {
     const app = express();
+    app.disable("x-powered-by");
+    app.set("trust proxy", 1);
 
     const PORT = process.env.PORT || 3000;
     const CLIENT_ID = process.env.DISCORD_CLIENT_ID;
     const CLIENT_SECRET = process.env.DISCORD_CLIENT_SECRET;
-    const baseUrl = (process.env.BASE_URL).replace(/\/$/, "");
+    const baseUrl = (process.env.BASE_URL || `http://localhost:${PORT}`).replace(/\/$/, "");
     const CALLBACK_URL = `${baseUrl}/auth/discord/callback`;
+
+    const sessionSecret = process.env.SESSION_SECRET || crypto.randomBytes(32).toString("hex");
+    if (!process.env.SESSION_SECRET) {
+        logger.warn("SECURITY", "SESSION_SECRET is not set in .env; generated an ephemeral secret for this session.");
+    }
 
     app.set("view engine", "ejs");
     app.set("views", path.join(__dirname, "..", "..", "views"));
@@ -43,11 +56,15 @@ function init(client) {
     const { getIconsaxSvg } = require('../../utils/iconsax');
     app.locals.getIconsax = getIconsaxSvg;
 
+    app.use(securityHeaders);
+    app.use("/api/", createRateLimiter({ windowMs: 60000, max: 60, message: "API rate limit exceeded." }));
+    app.use(createRateLimiter({ windowMs: 60000, max: 180, message: "Too many dashboard requests." }));
     app.use(express.static(path.join(__dirname, "..", "..", "public")));
     app.use("/assets", express.static(path.join(__dirname, "..", "..", "assets")));
     app.get("/favicon.ico", (req, res) => res.status(204).end());
-    app.use(express.urlencoded({ extended: true }));
-    app.use(express.json());
+    app.use(express.urlencoded({ extended: true, limit: "2mb" }));
+    app.use(express.json({ limit: "2mb" }));
+    app.use(sameOriginCsrf(baseUrl));
     app.use((req, res, next) => {
         res.locals.getIconsax = getIconsaxSvg;
         next();
@@ -55,10 +72,15 @@ function init(client) {
 
     app.use(
         session({
-            secret: "blood_system_combined_secret_789",
+            secret: sessionSecret,
             resave: false,
             saveUninitialized: false,
-            cookie: { maxAge: 604800000 },
+            cookie: {
+                maxAge: 604800000,
+                httpOnly: true,
+                sameSite: "lax",
+                secure: baseUrl.startsWith("https://"),
+            },
             store: MongoStore.create({
                 mongoUrl: process.env.MONGODB_URI,
                 ttl: 7 * 24 * 60 * 60,

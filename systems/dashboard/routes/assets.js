@@ -1,5 +1,6 @@
 const express = require('express');
 const multer = require('multer');
+const { imageFileFilter, createMulterLimits } = require('../middleware/security');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
@@ -60,16 +61,8 @@ const storage = multer.diskStorage({
 
 const upload = multer({
     storage,
-    limits: { fileSize: 25 * 1024 * 1024 },
-    fileFilter: (req, file, cb) => {
-        const ext = path.extname(file.originalname).toLowerCase();
-        if (SUPPORTED_EXTENSIONS.includes(ext)) {
-            cb(null, true);
-        } else {
-            const lang = req.cookies?.dash_lang || configProvider.get('DASHBOARD_LANG') || 'ar';
-            cb(new Error(t('dash_routes.assets_invalid_type', lang)));
-        }
-    },
+    limits: createMulterLimits({ maxFileSizeMB: 10, maxFiles: 1, maxFields: 20 }),
+    fileFilter: imageFileFilter,
 });
 
 module.exports = (client, checkAdminMiddleware) => {

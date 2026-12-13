@@ -19,7 +19,10 @@ module.exports = {
       return message.reply(`${emojis.error} ${t("owner.setbio_missing", lang)}`);
     }
 
-    const bio = args.join(" ").trim();
+    const rawContent = typeof message.content === "string"
+      ? message.content.replace(/^\S+[\t ]*\r?\n?/, "").trim()
+      : "";
+    const bio = rawContent || args.join(" ").trim();
     try {
       await client.application.edit({
         description: bio
