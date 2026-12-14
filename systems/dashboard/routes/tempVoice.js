@@ -148,7 +148,7 @@ module.exports = (client, checkAdminMiddleware) => {
 
             const rows = [];
             let currentRow = new ActionRowBuilder();
-            const btnEmojis = { rename: "📝", limit: "👥", privacy: "🔒", lock: "🔐", unlock: "🔓", trust: "👤", untrust: "👤", invite: "📩", kick: "👞", block: "🚫", unblock: "✅", delete: "🗑️", text: "💬" };
+            const btnEmojis = require('../../../data/emojis').tempVoice;
 
             Object.entries(config.buttons).forEach(([key, btn]) => {
                 if (!btn.enabled) return;
