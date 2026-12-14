@@ -268,56 +268,56 @@ function getTicketSvg(iconName, customStyle = '') {
                                                         </tr>
                                                     </thead>
                                                     <tbody>
-                                                        <% openTickets.forEach(t => { %>
-                                                            <tr id="ticket-row-<%= t.channelId %>">
+                                                        <% openTickets.forEach(ticket => { %>
+                                                            <tr id="ticket-row-<%= ticket.channelId %>">
                                                                 <td>
-                                                                    <div style="font-weight: 700; color: #fff;">#<%= t.number %></div>
-                                                                    <span style="font-size: 0.76rem; color: var(--text-dim);"><%= t.type %></span>
+                                                                    <div style="font-weight: 700; color: #fff;">#<%= ticket.number %></div>
+                                                                    <span style="font-size: 0.76rem; color: var(--text-dim);"><%= ticket.type %></span>
                                                                 </td>
                                                                 <td>
                                                                     <div style="display: flex; align-items: center; gap: 8px;">
-                                                                        <% if (t.userAvatar) { %>
-                                                                            <img src="<%= t.userAvatar %>" style="width: 28px; height: 28px; border-radius: 50%;" />
+                                                                        <% if (ticket.userAvatar) { %>
+                                                                            <img src="<%= ticket.userAvatar %>" style="width: 28px; height: 28px; border-radius: 50%;" />
                                                                         <% } %>
                                                                         <div>
-                                                                            <div style="font-weight: 600; color: #fff; font-size: 0.85rem;"><%= t.userName %></div>
-                                                                            <span style="font-size: 0.72rem; color: var(--text-dim);"><%= t.userId %></span>
+                                                                            <div style="font-weight: 600; color: #fff; font-size: 0.85rem;"><%= ticket.userName %></div>
+                                                                            <span style="font-size: 0.72rem; color: var(--text-dim);"><%= ticket.userId %></span>
                                                                         </div>
                                                                     </div>
                                                                 </td>
                                                                 <td>
                                                                     <div style="display: flex; align-items: center; gap: 8px;">
-                                                                        <% if (t.claimedAvatar) { %>
-                                                                            <img src="<%= t.claimedAvatar %>" style="width: 24px; height: 24px; border-radius: 50%;" />
+                                                                        <% if (ticket.claimedAvatar) { %>
+                                                                            <img src="<%= ticket.claimedAvatar %>" style="width: 24px; height: 24px; border-radius: 50%;" />
                                                                         <% } %>
-                                                                        <span <%- `style="font-size: 0.85rem; color: ${t.claimedBy ? '#fff' : 'var(--text-dim)'};"` %>>
-                                                                            <%= t.claimedName %>
+                                                                        <span <%- `style="font-size: 0.85rem; color: ${ticket.claimedBy ? '#fff' : 'var(--text-dim)'};"` %>>
+                                                                            <%= ticket.claimedName %>
                                                                         </span>
                                                                     </div>
                                                                 </td>
                                                                 <td>
-                                                                    <% if (t.status === 'critical') { %>
+                                                                    <% if (ticket.status === 'critical') { %>
                                                                         <span class="badge-status critical"><%= t('dash.tkt_st_crit') %></span>
-                                                                    <% } else if (t.status === 'warning') { %>
+                                                                    <% } else if (ticket.status === 'warning') { %>
                                                                         <span class="badge-status warning"><%= t('dash.tkt_st_warn') %></span>
                                                                     <% } else { %>
                                                                         <span class="badge-status active"><%= t('dash.tkt_st_act') %></span>
                                                                     <% } %>
                                                                 </td>
                                                                 <td>
-                                                                    <span <%- `style="font-size: 0.82rem; color: ${t.inactiveMinutes >= 25 ? '#f87171' : 'var(--text-dim)'};"` %>>
-                                                                        <%= t('dash.tkt_ago') %> <%= t.inactiveMinutes %> <%= t('dash.tkt_min') %>
+                                                                    <span <%- `style="font-size: 0.82rem; color: ${ticket.inactiveMinutes >= 25 ? '#f87171' : 'var(--text-dim)'};"` %>>
+                                                                        <%= t('dash.tkt_ago') %> <%= ticket.inactiveMinutes %> <%= t('dash.tkt_min') %>
                                                                     </span>
                                                                 </td>
                                                                 <td>
-                                                                    <% if (t.renamed) { %>
+                                                                    <% if (ticket.renamed) { %>
                                                                         <span style="color: #22c55e; font-size: 0.8rem; font-weight: 700;"><%= t('dash.tkt_renamed') %></span>
                                                                     <% } else { %>
                                                                         <span style="color: var(--text-dim); font-size: 0.8rem;"><%= t('dash.tkt_orig_name') %></span>
                                                                     <% } %>
                                                                 </td>
                                                                 <td style="text-align: center;">
-                                                                    <button type="button" class="btn-quick-close" onclick="closeLiveTicket('<%= t.channelId %>', this)">
+                                                                    <button type="button" class="btn-quick-close" onclick="closeLiveTicket('<%= ticket.channelId %>', this)">
                                                                         <%= t('dash.tkt_close_save') %>
                                                                     </button>
                                                                 </td>
