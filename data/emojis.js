@@ -27,8 +27,8 @@ module.exports = {
   greet: "<:2027verifiedwhite:1553393256891551776>",
 
   ticket: "<:ticket:1553393259798331472>",
-  ticketOpen: "📩",
-  ticketClose: "🔒",
+  ticketOpen: "<:svg_ticketOpen:1581809973778849814>",
+  ticketClose: "<:svg_ticketClose:1581809975922262056>",
 
   ticketHelp: info,
   ticketPrize: "<:give:1553393221776969798>",
@@ -36,35 +36,35 @@ module.exports = {
 
   close: close,
   closeAnimated: close,
-  ticketRename: "✏️",
-  ticketAdd: "➕",
+  ticketRename: "<:svg_ticketRename:1581809977666969603>",
+  ticketAdd: "<:svg_ticketAdd:1581809979256606864>",
   ticketDelete: "<:delete:1553393262109266001>",
-  ticketClaim: "👋",
-  ticketUnclaim: "🔄",
+  ticketClaim: "<:svg_ticketClaim:1581809981248905268>",
+  ticketUnclaim: "<:svg_ticketUnclaim:1581809983337799872>",
 
   hello: "<a:222_za:1553393265292738581>",
   customer: "<a:_a_048_1451819008222298214_:1553393268849377302>",
   warn: warn,
   heart: "<a:love:1553393274050576514>",
-  pin: "📌",
+  pin: "<:svg_pin:1581809985216585808>",
 
   gift: "<:gift:1553393276521025598>",
   celebration: giveawayAnim,
   party: giveawayAnim,
-  star: "⭐",
+  star: "<:svg_star:1581809987225780316>",
   time: "<:Clock:1553393279683395712>",
   host: plus,
   winners: "<:winner:1553393282724143148>",
 
-  user: "👤",
-  age: "📅",
-  country2: "🌍",
+  user: "<:svg_user:1581809989167878305>",
+  age: "<:svg_age:1581809990988070923>",
+  country2: "<:svg_country2:1581809992829509752>",
   country: "<:1151503765988458496:1553393285983109190>",
-  experience: "💼",
-  reason: "❓",
-  link: "🔗",
-  inbox: "📥",
-  server: "🏰",
+  experience: "<:svg_experience:1581809994935046245>",
+  reason: "<:svg_reason:1581810002140598352>",
+  link: "<:svg_link:1581810004359389214>",
+  inbox: "<:svg_inbox:1581810006326771934>",
+  server: "<:svg_server:1581810009925226601>",
 
   supportAdmin: discord,
   supportTransfer: discord,
@@ -79,8 +79,8 @@ module.exports = {
   serverLink: "<:add_white:1553393305163792524>",
   sentBy: "<a:loading:1553393240559059066>",
 
-  topRank: "🔶",
-  userRank: "🔹",
+  topRank: "<:svg_topRank:1581810013242921022>",
+  userRank: "<:svg_userRank:1581810015105196135>",
   topText: "<:FakeNitroEmoji:1553393308129169502>",
   topVoice: "<:FakeNitroEmoji_1:1553393311484481566>",
 
@@ -110,8 +110,8 @@ module.exports = {
 
   loading: "<a:loading:1553393240559059066>",
   processing: "<a:loading:1553393240559059066>",
-  previous: "◀️",
-  next: "▶️",
+  previous: "<:svg_previous:1581810016745160776>",
+  next: "<:svg_next:1581810019249164473>",
   bot: "<:information:1553393212960276560>",
   stats: "<a:loading:1553393240559059066>",
   scroll: "<:2027verifiedwhite:1553393256891551776>",
@@ -135,4 +135,3 @@ module.exports = {
     transfer: "<:tv_transfer:1581796007346315516>"
   }
 };
-

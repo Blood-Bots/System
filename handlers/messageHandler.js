@@ -72,10 +72,15 @@ async function handleMessage(client, message) {
         await message.delete().catch(() => { });
 
         const lineAsset = getAsset("line");
-        if (lineAsset.exists) {
-          await message.channel.send({
-            files: [lineAsset.attachment],
-          });
+        if (lineAsset?.exists) {
+          const fileOrUrl = lineAsset.attachment || lineAsset.url;
+          if (fileOrUrl) {
+            await message.channel.send({
+              files: [fileOrUrl],
+            });
+          } else {
+            logger.error("LINE", `Line asset not found`);
+          }
         } else {
           logger.error("LINE", `Line asset not found`);
         }

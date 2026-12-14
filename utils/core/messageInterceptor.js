@@ -30,6 +30,14 @@ function interceptMessageSending() {
         match: true,
       };
     }
+    if (args[0] && typeof args[0] === "object") {
+      if (Array.isArray(args[0].embeds)) {
+        args[0].embeds = args[0].embeds.filter(Boolean);
+      }
+      if (Array.isArray(args[0].files)) {
+        args[0].files = args[0].files.filter(Boolean);
+      }
+    }
     return originalSend.apply(this, args);
   };
 
