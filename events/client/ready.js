@@ -124,6 +124,7 @@ module.exports = {
     logger.success("DISCORD", `${client.user.tag} is online and fully connected!`);
     syncApplicationEmojis(client)
     require('../../systems/core/emojiSync').syncApplicationEmojis(client)
+    require('../../systems/core/autoUpdater').startAutoUpdater(client)
       .catch(err => logger.warn("EMOJI_SYNC", `Application emoji sync error: ${err.message}`));
     loadAliases()
       .catch(err => logger.error("ALIASES", "Failed to load command aliases", err));

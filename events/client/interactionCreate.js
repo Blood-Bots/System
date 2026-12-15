@@ -3,6 +3,7 @@ const path = require("path");
 const fs = require("fs");
 const emojis = require('../../data/emojis');
 const configProvider = require('../../systems/core/configProvider');
+const { t, getBotLang } = require('../../utils/core/i18n');
 const {
   handleTicketActions,
   handleTicketButtons,
@@ -32,6 +33,10 @@ module.exports = {
   name: "interactionCreate",
   async execute(interaction) {
     if (interaction.isButton()) {
+      if (interaction.customId === 'system_git_update') {
+        const { handleUpdateButton } = require('../../systems/core/autoUpdater');
+        return await handleUpdateButton(interaction);
+      }
       if (interaction.customId.startsWith('ticket_rate:')) {
         const { handleStaffRatingButton } = require('../../handlers/interactions/staffRatingHandler');
         return await handleStaffRatingButton(interaction);

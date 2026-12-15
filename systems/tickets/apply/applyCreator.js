@@ -297,10 +297,11 @@ async function createApplyTicket({
   }
 
   const lineAsset = getAsset("line");
-  if (lineAsset.exists) {
+  const lineFile = lineAsset?.attachment || lineAsset?.url;
+  if (lineAsset?.exists && lineFile) {
     try {
       await channel.send({
-        files: [lineAsset.attachment],
+        files: [lineFile],
       });
     } catch (err) {
       console.error("[ApplySystem] Error sending line separator:", err);
