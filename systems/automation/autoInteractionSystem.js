@@ -54,14 +54,18 @@ async function handleInteraction(message) {
     if (textMessage) sendOptions.content = textMessage;
     
     if (image) {
-        const filePath = path.join(__dirname, "..", "..", "public", image.replace(/^\//, ''));
-        if (fs.existsSync(filePath)) {
-            sendOptions.files = [{
-                attachment: filePath,
-                name: path.basename(filePath)
-            }];
+        if (/^https?:\/\//i.test(image)) {
+            sendOptions.files = [image];
         } else {
-            console.warn(`[AUTO-INTERACTION] Image not found at ${filePath}`);
+            const filePath = path.join(__dirname, "..", "..", "public", image.replace(/^\//, ''));
+            if (fs.existsSync(filePath)) {
+                sendOptions.files = [{
+                    attachment: filePath,
+                    name: path.basename(filePath)
+                }];
+            } else {
+                console.warn(`[AUTO-INTERACTION] Image not found at ${filePath}`);
+            }
         }
     }
 
