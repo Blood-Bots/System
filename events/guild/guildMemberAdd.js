@@ -164,7 +164,9 @@ module.exports = {
                             .replace(/%inviter_name%/g, inviterName);
                         let attachment;
                         if (welcomeSettings.backgroundImage) {
-                            const backgroundPath = path.join(__dirname, "..", "..", "public", welcomeSettings.backgroundImage);
+                            const backgroundPath = /^https?:\/\//i.test(welcomeSettings.backgroundImage)
+                                ? welcomeSettings.backgroundImage
+                                : path.join(__dirname, "..", "..", "public", welcomeSettings.backgroundImage);
                             const background = await getCachedImage(backgroundPath);
                             if (background) {
                                 const canvas = Canvas.createCanvas(background.width, background.height);
