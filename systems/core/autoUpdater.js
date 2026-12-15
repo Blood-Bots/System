@@ -1,3 +1,4 @@
+// Auto-updater for Blood System via GitHub REST API
 const fs = require('fs');
 const path = require('path');
 const { exec } = require('child_process');
