@@ -57,10 +57,12 @@ async function checkForUpdates(client) {
     if (!localSha) {
       // First run: record current commit so we only notify on future pushes
       saveLocalSha(latest.sha);
+      console.log(`[AutoUpdater] Initialized at commit ${latest.sha.slice(0, 7)}`);
       return;
     }
 
     if (latest.sha === localSha || latest.sha === lastNotifiedSha) return;
+    console.log(`[AutoUpdater] New update detected: ${latest.sha.slice(0, 7)} (local: ${localSha.slice(0, 7)})`);
 
     lastNotifiedSha = latest.sha;
     const isEn = getBotLang(configProvider) === 'en';
