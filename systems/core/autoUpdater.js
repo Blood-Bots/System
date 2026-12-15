@@ -1,3 +1,5 @@
+const fs = require('fs');
+const path = require('path');
 const { exec } = require('child_process');
 const { promisify } = require('util');
 const { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, MessageFlags } = require('discord.js');
@@ -6,43 +8,70 @@ const { getBotLang } = require('../../utils/core/i18n');
 
 const execAsync = promisify(exec);
 
+const REPO = 'Blood-Bots/System';
+const BRANCH = 'main';
+const VERSION_FILE = path.join(__dirname, '..', '..', 'data', 'last_commit.txt');
+
 let lastNotifiedSha = null;
 let checkInterval = null;
 
 function getOwnerIds() {
   const raw = configProvider.get('OWNER_ID') || process.env.OWNER_ID || '';
-  return String(raw)
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean);
+  return String(raw).split(',').map((s) => s.trim()).filter(Boolean);
+}
+
+function getLocalSha() {
+  try {
+    if (fs.existsSync(VERSION_FILE)) {
+      return fs.readFileSync(VERSION_FILE, 'utf8').trim();
+    }
+  } catch {}
+  return null;
+}
+
+function saveLocalSha(sha) {
+  try {
+    fs.mkdirSync(path.dirname(VERSION_FILE), { recursive: true });
+    fs.writeFileSync(VERSION_FILE, sha.trim(), 'utf8');
+  } catch {}
+}
+
+async function fetchLatestCommit() {
+  const res = await fetch(`https://api.github.com/repos/${REPO}/commits/${BRANCH}`, {
+    headers: { 'User-Agent': 'Blood-System-Updater' },
+  });
+  if (!res.ok) return null;
+  const data = await res.json();
+  return {
+    sha: data.sha,
+    message: data.commit?.message || 'New update',
+  };
 }
 
 async function checkForUpdates(client) {
   try {
-    await execAsync('git fetch origin', { timeout: 15000 });
-    const { stdout: localSha } = await execAsync('git rev-parse HEAD');
-    const { stdout: branchOut } = await execAsync('git rev-parse --abbrev-ref HEAD');
-    const branch = branchOut.trim() || 'main';
-    const { stdout: remoteSha } = await execAsync(`git rev-parse origin/${branch}`);
+    const latest = await fetchLatestCommit();
+    if (!latest?.sha) return;
 
-    const local = localSha.trim();
-    const remote = remoteSha.trim();
+    const localSha = getLocalSha();
+    if (!localSha) {
+      // First run: record current commit so we only notify on future pushes
+      saveLocalSha(latest.sha);
+      return;
+    }
 
-    if (!remote || local === remote || remote === lastNotifiedSha) return;
+    if (latest.sha === localSha || latest.sha === lastNotifiedSha) return;
 
-    const { stdout: commitMsg } = await execAsync(`git log -1 --pretty=%B origin/${branch}`);
-    lastNotifiedSha = remote;
-
-    const lang = getBotLang(configProvider);
-    const isEn = lang === 'en';
+    lastNotifiedSha = latest.sha;
+    const isEn = getBotLang(configProvider) === 'en';
 
     const embed = new EmbedBuilder()
       .setColor(0x5865f2)
       .setTitle(isEn ? '🚀 New Bot Update Available!' : '🚀 يتوفر تحديث جديد للبوت!')
       .setDescription(
         isEn
-          ? `A new update has been pushed to GitHub.\n**Commit:** \`${remote.slice(0, 7)}\`\n**Details:** ${commitMsg.trim()}`
-          : `تم رفع تحديث جديد على GitHub.\n**الكوميت:** \`${remote.slice(0, 7)}\`\n**التفاصيل:** ${commitMsg.trim()}`
+          ? `A new update has been pushed to GitHub.\n**Commit:** \`${latest.sha.slice(0, 7)}\`\n**Details:** ${latest.message.trim()}`
+          : `تم رفع تحديث جديد على GitHub.\n**الكوميت:** \`${latest.sha.slice(0, 7)}\`\n**التفاصيل:** ${latest.message.trim()}`
       )
       .setTimestamp();
 
@@ -54,16 +83,13 @@ async function checkForUpdates(client) {
         .setStyle(ButtonStyle.Success)
     );
 
-    const owners = getOwnerIds();
-    for (const ownerId of owners) {
+    for (const ownerId of getOwnerIds()) {
       const user = await client.users.fetch(ownerId).catch(() => null);
       if (user) {
         await user.send({ embeds: [embed], components: [row] }).catch(() => {});
       }
     }
-  } catch (err) {
-    // Ignore git errors if not a git repo or no network
-  }
+  } catch {}
 }
 
 function startAutoUpdater(client, intervalMs = 2 * 60 * 1000) {
@@ -75,38 +101,34 @@ function startAutoUpdater(client, intervalMs = 2 * 60 * 1000) {
 async function handleUpdateButton(interaction) {
   if (!interaction.isButton() || interaction.customId !== 'system_git_update') return false;
 
-  const owners = getOwnerIds();
-  if (!owners.includes(interaction.user.id)) {
+  if (!getOwnerIds().includes(interaction.user.id)) {
     await interaction.reply({ content: '❌ هذا الزر مخصص لأونر البوت فقط.', flags: MessageFlags.Ephemeral }).catch(() => {});
     return true;
   }
 
-  const lang = getBotLang(configProvider);
-  const isEn = lang === 'en';
-
+  const isEn = getBotLang(configProvider) === 'en';
   await interaction.deferReply({ flags: MessageFlags.Ephemeral }).catch(() => {});
 
   try {
-    const { stdout } = await execAsync('git pull', { timeout: 30000 });
-    let npmNote = '';
-    if (stdout.includes('package.json') || stdout.includes('package-lock.json')) {
-      await execAsync('npm install --omit=dev', { timeout: 120000 }).catch(() => {});
-      npmNote = isEn ? '\n📦 Installed updated dependencies.' : '\n📦 تم تثبيت المكتبات المحدثة.';
-    }
+    const rootDir = path.join(__dirname, '..', '..');
+    const latest = await fetchLatestCommit();
+
+    // Download tarball from GitHub and extract over rootDir (preserving .env, node_modules, data)
+    const cmd = `curl -sL "https://codeload.github.com/${REPO}/tar.gz/refs/heads/${BRANCH}" | tar -xz --strip-components=1 --exclude='.env' --exclude='node_modules' --exclude='data' -C "${rootDir}"`;
+    await execAsync(cmd, { timeout: 60000 });
+
+    if (latest?.sha) saveLocalSha(latest.sha);
+
     await interaction.editReply({
       content: isEn
-        ? `✅ **Updated successfully!**${npmNote}\n\`\`\`\n${stdout.trim().slice(0, 1500)}\n\`\`\`\n🔄 Restarting container...`
-        : `✅ **تم التحديث بنجاح!**${npmNote}\n\`\`\`\n${stdout.trim().slice(0, 1500)}\n\`\`\`\n🔄 جاري إعادة تشغيل الكونتينر تلقائياً...`,
+        ? '✅ **Updated successfully!**\n🔄 Restarting container...'
+        : '✅ **تم التحديث بنجاح!**\n🔄 جاري إعادة تشغيل الكونتينر تلقائياً...',
     }).catch(() => {});
 
-    setTimeout(() => {
-      process.exit(0);
-    }, 1500);
+    setTimeout(() => process.exit(0), 1500);
   } catch (err) {
     await interaction.editReply({
-      content: isEn
-        ? `❌ Update failed:\n\`\`\`\n${err.message}\n\`\`\``
-        : `❌ فشل التحديث:\n\`\`\`\n${err.message}\n\`\`\``,
+      content: isEn ? `❌ Update failed: ${err.message}` : `❌ فشل التحديث: ${err.message}`,
     }).catch(() => {});
   }
 
@@ -118,4 +140,3 @@ module.exports = {
   checkForUpdates,
   handleUpdateButton,
 };
-
