@@ -138,8 +138,27 @@ async function handleUpdateButton(interaction) {
   return true;
 }
 
+async function performUpdate() {
+  const latest = await fetchLatestCommit();
+  const localSha = getLocalSha();
+  if (!latest?.sha) {
+    return { updated: false, reason: 'fetch_failed' };
+  }
+  if (localSha && latest.sha === localSha) {
+    return { updated: false, reason: 'up_to_date', sha: latest.sha };
+  }
+
+  const rootDir = path.join(__dirname, '..', '..');
+  const cmd = `curl -sL "https://codeload.github.com/${REPO}/tar.gz/refs/heads/${BRANCH}" | tar -xz --strip-components=1 --exclude='.env' --exclude='node_modules' --exclude='data' -C "${rootDir}"`;
+  await execAsync(cmd, { timeout: 60000 });
+  saveLocalSha(latest.sha);
+  return { updated: true, sha: latest.sha, message: latest.message };
+}
+
 module.exports = {
   startAutoUpdater,
   checkForUpdates,
   handleUpdateButton,
+  performUpdate,
+  getOwnerIds,
 };
