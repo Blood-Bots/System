@@ -195,7 +195,7 @@
     "help_total_cmds": "Total Commands:",
     "help_requested_by": "Requested By {user}",
     "help_greeting": "Hello, {user}!",
-    "help_intro_1": "I am {bot}, a powerful bot made by <@227863100353806336>",
+    "help_intro_1": "I am {bot}, a powerful bot made by <@1205927004835291187>",
     "help_intro_2": "Dedicated to serving **{serverName} Server** with advanced features.",
     "help_select_prompt": "Select a category below to explore my commands!",
     "help_select_placeholder": "Select a category to view commands",
@@ -2132,4 +2132,3 @@
     "update_footer": "Medal Labs • Update Notification System"
   }
 }
-

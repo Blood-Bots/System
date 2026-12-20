@@ -227,10 +227,15 @@ async function createResponsibilitiesTicket({ guild, user }) {
   await channel.send(welcomeMessage);
 
   const lineAsset = getAsset("line");
-  if (lineAsset.exists) {
-    await channel.send({
-      files: [lineAsset.attachment],
-    });
+  const lineFile = lineAsset?.attachment || lineAsset?.url;
+  if (lineAsset?.exists && lineFile) {
+    try {
+      await channel.send({
+        files: [lineFile],
+      });
+    } catch (err) {
+      console.error("[Responsibilities] Error sending line separator:", err.message);
+    }
   }
 
   const claimContainer = new ContainerBuilder().addActionRowComponents(

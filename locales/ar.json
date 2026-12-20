@@ -195,7 +195,7 @@
     "help_total_cmds": "إجمالي الأوامر:",
     "help_requested_by": "بواسطة {user}",
     "help_greeting": "مرحباً، {user}!",
-    "help_intro_1": "أنا {bot}، بوت متطور من تطوير <@227863100353806336>",
+    "help_intro_1": "أنا {bot}، بوت متطور من تطوير <@1205927004835291187>",
     "help_intro_2": "مخصص لخدمة سيرفر **{serverName}** بمميزات متقدمة.",
     "help_select_prompt": "اختر قسماً من الأسفل لاستعراض الأوامر!",
     "help_select_placeholder": "اختر قسماً لعرض الأوامر",
@@ -2132,4 +2132,3 @@
     "update_footer": "Medal Labs • نظام إشعارات التحديثات"
   }
 }
-
