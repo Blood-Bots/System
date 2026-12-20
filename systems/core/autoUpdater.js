@@ -116,8 +116,8 @@ async function handleUpdateButton(interaction) {
     const rootDir = path.join(__dirname, '..', '..');
     const latest = await fetchLatestCommit();
 
-    // Download tarball from GitHub and extract over rootDir (preserving .env, node_modules, data)
-    const cmd = `curl -sL "https://codeload.github.com/${REPO}/tar.gz/refs/heads/${BRANCH}" | tar -xz --strip-components=1 --exclude='.env' --exclude='node_modules' --exclude='data' -C "${rootDir}"`;
+    // Download tarball from GitHub and extract over rootDir (preserving .env, node_modules, data, and docs)
+    const cmd = `curl -sL "https://codeload.github.com/${REPO}/tar.gz/refs/heads/${BRANCH}" | tar -xz --strip-components=1 --exclude='.env' --exclude='node_modules' --exclude='data' --exclude='CODE_OF_CONDUCT.md' --exclude='CONTRIBUTING.md' --exclude='README.ar.md' --exclude='README.md' --exclude='SECURITY.md' --exclude='LICENSE' -C "${rootDir}"`;
     await execAsync(cmd, { timeout: 60000 });
 
     if (latest?.sha) saveLocalSha(latest.sha);
@@ -149,7 +149,7 @@ async function performUpdate() {
   }
 
   const rootDir = path.join(__dirname, '..', '..');
-  const cmd = `curl -sL "https://codeload.github.com/${REPO}/tar.gz/refs/heads/${BRANCH}" | tar -xz --strip-components=1 --exclude='.env' --exclude='node_modules' --exclude='data' -C "${rootDir}"`;
+  const cmd = `curl -sL "https://codeload.github.com/${REPO}/tar.gz/refs/heads/${BRANCH}" | tar -xz --strip-components=1 --exclude='.env' --exclude='node_modules' --exclude='data' --exclude='CODE_OF_CONDUCT.md' --exclude='CONTRIBUTING.md' --exclude='README.ar.md' --exclude='README.md' --exclude='SECURITY.md' --exclude='LICENSE' -C "${rootDir}"`;
   await execAsync(cmd, { timeout: 60000 });
   saveLocalSha(latest.sha);
   return { updated: true, sha: latest.sha, message: latest.message };
