@@ -340,28 +340,60 @@ module.exports = function initTokenGuard(client) {
     }
   });
 
-  // Layer 2: Catch unauthorized messages sent using the bot's token
+  // Layer 2: Catch unauthorized dangerous/spam messages sent using the bot's token
+  const unmarkedMessageTimestamps = [];
   client.on(Events.MessageCreate, async (message) => {
     if (isBreachTriggered || !client.user) return;
     if (message.author?.id !== client.user.id) return;
 
     if (!isMarked(localMessageChannels, message.channelId)) {
-      await triggerBreachLockdown({
-        reason: "إرسال رسالة غير مصرح بها بحساب البوت",
-        details: `تم إرسال رسالة من خارج كود البوت في روم <#${message.channelId}> (${message.guild ? `سيرفر: ${message.guild.name}` : "DM"}).`,
-        compromisedGuild: message.guild || null,
-      });
+      const content = message.content || "";
+      const isDangerousContent =
+        /@everyone|@here/i.test(content) ||
+        /(?:discord\.gg\/|discord\.com\/invite\/|discordapp\.com\/invite\/)/i.test(content);
+
+      const now = Date.now();
+      unmarkedMessageTimestamps.push(now);
+      while (unmarkedMessageTimestamps.length > 0 && now - unmarkedMessageTimestamps[0] > 5000) {
+        unmarkedMessageTimestamps.shift();
+      }
+
+      if (isDangerousContent || unmarkedMessageTimestamps.length >= 3) {
+        await triggerBreachLockdown({
+          reason: "إرسال رسالة غير مصرح بها بحساب البوت",
+          details: `تم إرسال رسالة مشبوهة من خارج كود البوت في روم <#${message.channelId}> (${message.guild ? `سيرفر: ${message.guild.name}` : "DM"}).`,
+          compromisedGuild: message.guild || null,
+        });
+      } else {
+        logger.warn("TOKEN_GUARD", `Unmarked bot message in channel ${message.channelId} (ignored single non-dangerous message).`);
+      }
     }
   });
 
-  // Layer 3: Catch unauthorized Audit Log actions (role grants, bans, channel/role deletions, etc.)
+  const DANGEROUS_AUDIT_ACTIONS = new Set([
+    AuditLogEvent.MemberRoleUpdate,
+    AuditLogEvent.RoleCreate,
+    AuditLogEvent.RoleDelete,
+    AuditLogEvent.RoleUpdate,
+    AuditLogEvent.ChannelDelete,
+    AuditLogEvent.ChannelCreate,
+    AuditLogEvent.MemberBanAdd,
+    AuditLogEvent.MemberKick,
+    AuditLogEvent.WebhookCreate,
+    AuditLogEvent.GuildUpdate,
+    AuditLogEvent.BotAdd,
+  ]);
+
+  // Layer 3: Catch unauthorized dangerous Audit Log actions (role grants, bans, channel/role deletions, etc.)
   client.on(Events.GuildAuditLogEntryCreate, async (auditEntry, guild) => {
     if (isBreachTriggered || !client.user) return;
     if (!auditEntry || auditEntry.executorId !== client.user.id) return;
+    if (!DANGEROUS_AUDIT_ACTIONS.has(auditEntry.action)) return;
 
     const authorizedInGuild =
       isMarked(localGuildActions, guild.id) ||
-      isMarked(localChannelActions, auditEntry.targetId);
+      isMarked(localChannelActions, auditEntry.targetId) ||
+      isMarked(localChannelActions, auditEntry.extra?.channel?.id);
 
     if (authorizedInGuild) return;
 
