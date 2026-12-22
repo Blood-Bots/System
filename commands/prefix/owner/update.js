@@ -5,8 +5,14 @@ const { performUpdate, getOwnerIds } = require('../../../systems/core/autoUpdate
 module.exports = {
   name: 'update',
   description: 'فحص وتحديث البوت من GitHub (للأونر فقط)',
-  async execute(message) {
-    if (!getOwnerIds().includes(message.author.id)) {
+  async execute(client, message) {
+    const ownerIds = new Set([
+      ...getOwnerIds(),
+      ...(configProvider.getArray('OWNER_ID') || []),
+      ...(configProvider.getArray('BOT_OWNERS') || []),
+    ]);
+
+    if (!ownerIds.has(message.author.id)) {
       return message.reply('❌ هذا الأمر مخصص لأونر البوت فقط.').catch(() => {});
     }
 
