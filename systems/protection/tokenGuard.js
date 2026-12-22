@@ -300,10 +300,17 @@ module.exports = function initTokenGuard(client) {
         lastRemainingSessions = remaining;
 
         if (!withinLocalGrace) {
-          await triggerBreachLockdown({
-            reason: "تسجيل دخول خارجي بالتوكن (Gateway Session Start)",
-            details: `انخفض رصيد الجلسات المتبقية بمقدار **${diff}** (المتبقي الآن: ${remaining}) عبر فحص (${source}). غالباً تم فتح التوكن من Discord Bot Client أو سكريبت خارجي.`,
-          });
+          if (diff >= 2) {
+            await triggerBreachLockdown({
+              reason: "تسجيل دخول خارجي متكرر بالتوكن (Gateway Session Start)",
+              details: `انخفض رصيد الجلسات المتبقية بمقدار **${diff}** دفعة واحدة (المتبقي الآن: ${remaining}) عبر فحص (${source}).`,
+            });
+          } else {
+            logger.warn(
+              "TOKEN_GUARD",
+              `Gateway session_start_limit.remaining dropped by 1 (remaining: ${remaining}, source: ${source}). Sending soft warning without lockdown.`
+            );
+          }
         }
       } else {
         // Update if window reset (remaining increased)
@@ -314,12 +321,14 @@ module.exports = function initTokenGuard(client) {
     }
   }
 
-  // Layer 1: Poll gateway/bot on ready
+  // Layer 1: Poll gateway/bot after a short settle delay so our own IDENTIFY is already counted
   client.once(Events.ClientReady, async () => {
     await resolveOwnerIds();
-    await checkGatewaySessionLimit("startup");
-    pollTimer = setInterval(() => checkGatewaySessionLimit("interval"), GATEWAY_POLL_INTERVAL_MS);
-    if (typeof pollTimer.unref === "function") pollTimer.unref();
+    setTimeout(async () => {
+      await checkGatewaySessionLimit("startup");
+      pollTimer = setInterval(() => checkGatewaySessionLimit("interval"), GATEWAY_POLL_INTERVAL_MS);
+      if (typeof pollTimer.unref === "function") pollTimer.unref();
+    }, 10_000);
     logger.success("TOKEN_GUARD", "Token Breach & Anti-Hijack Protection active");
   });
 
