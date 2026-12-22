@@ -109,7 +109,7 @@ async function handleTicketActions(interaction) {
   if (value === "rename") {
     const modal = new ModalBuilder()
       .setCustomId("ticket:rename_modal")
-      .setTitle(t('handlers.tkt_rename_title', getBotLang(_cpI18n), { emoji: emojis.ticketRename }));
+      .setTitle(t('handlers.tkt_rename_title', getBotLang(_cpI18n), { emoji: '✏️' }).slice(0, 45));
 
     const nameInput = new TextInputBuilder()
       .setCustomId("ticket:rename_input")
