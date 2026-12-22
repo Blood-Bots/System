@@ -8,8 +8,10 @@ const registerPruningProtection = require("./pruning");
 const registerScheduledEvents = require("./events/scheduledEvents");
 const registerInvites = require("./invites");
 const registerGhostPing = require("./ghostping");
+const registerTokenGuard = require("./tokenGuard");
 
 module.exports = (client) => {
+    registerTokenGuard(client);
     registerChannelProtection(client);
     registerCategoryProtection(client);
     registerRoleProtection(client);
