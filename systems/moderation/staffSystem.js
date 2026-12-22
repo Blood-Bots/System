@@ -219,32 +219,15 @@ async function createStaffTicket({ guild, user }) {
   await channel.send({
     flags: MessageFlags.IsComponentsV2 | MessageFlags.IsPersistent,
     components: [container],
-    files: staffAsset.exists ? [staffAsset.attachment] : [],
+    files: staffAsset.exists && staffAsset.attachment ? [staffAsset.attachment] : [],
   });
 
   await channel.send({
     content: t("tickets.staff_welcome_msg", lang, { user, customer: emojis.customer || emojis.user, warn: emojis.warn }),
   });
 
-  const lineAsset = getAsset("line");
-  const lineFile = lineAsset?.attachment || lineAsset?.url;
-  if (lineAsset?.exists && lineFile) {
-    try {
-      await channel.send({
-        files: [lineFile],
-      });
-    } catch (err) {
-      console.error("[StaffSystem] Error sending line separator:", err.message);
-    }
-  }
-
-  const claimContainer = new ContainerBuilder().addActionRowComponents(
-    claimButton
-  );
-  await channel.send({
-    flags: MessageFlags.IsComponentsV2 | MessageFlags.IsPersistent,
-    components: [claimContainer],
-  });
+  const { sendTicketLineAndClaim } = require("../tickets/core/ticketFooter");
+  await sendTicketLineAndClaim(channel, claimButton, "StaffSystem");
 
   return channel;
 }

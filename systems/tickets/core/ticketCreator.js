@@ -233,7 +233,7 @@ async function createTicket({ guild, user, ticketType = "help" }) {
   await channel.send({
     flags: MessageFlags.IsComponentsV2 | MessageFlags.IsPersistent,
     components: [container],
-    files: supportAsset.exists ? [supportAsset.attachment] : [],
+    files: supportAsset.exists && supportAsset.attachment ? [supportAsset.attachment] : [],
   });
 
   const serverName = lang === "en"
@@ -248,25 +248,8 @@ async function createTicket({ guild, user, ticketType = "help" }) {
     }),
   });
 
-  const lineAsset = getAsset("line");
-  const lineFile = lineAsset?.attachment || lineAsset?.url;
-  if (lineAsset?.exists && lineFile) {
-    try {
-      await channel.send({
-        files: [lineFile],
-      });
-    } catch (err) {
-      console.error("[TicketCreator] Failed to send line asset:", err.message);
-    }
-  }
-
-  const claimContainer = new ContainerBuilder().addActionRowComponents(
-    claimButton
-  );
-  await channel.send({
-    flags: MessageFlags.IsComponentsV2 | MessageFlags.IsPersistent,
-    components: [claimContainer],
-  });
+  const { sendTicketLineAndClaim } = require("./ticketFooter");
+  await sendTicketLineAndClaim(channel, claimButton, "TicketCreator");
 
   return channel;
 }

@@ -254,18 +254,26 @@ async function createGirlsApplyTicket({
     await channel.send({
         flags: MessageFlags.IsComponentsV2 | MessageFlags.IsPersistent,
         components: [container],
-        files: girlAsset.exists ? [girlAsset.attachment] : [],
+        files: girlAsset.exists && girlAsset.attachment ? [girlAsset.attachment] : [],
     });
 
     if (initialEmbeds && initialEmbeds.length > 0) {
         const embedPayload = { embeds: initialEmbeds };
-        if (girlAsset.exists) {
+        if (girlAsset.exists && girlAsset.attachment) {
             embedPayload.files = [girlAsset.attachment];
             initialEmbeds.forEach((e) => {
                 if (typeof e.setImage === "function") {
                     e.setImage(girlAsset.attachmentUrl);
                 } else if (e.data) {
                     e.data.image = { url: girlAsset.attachmentUrl };
+                }
+            });
+        } else if (girlAsset.exists && girlAsset.url) {
+            initialEmbeds.forEach((e) => {
+                if (typeof e.setImage === "function") {
+                    e.setImage(girlAsset.url);
+                } else if (e.data) {
+                    e.data.image = { url: girlAsset.url };
                 }
             });
         }
@@ -277,23 +285,8 @@ async function createGirlsApplyTicket({
 
     await channel.send(welcomeMessage);
 
-    const lineAsset = getAsset("line");
-    const lineFile = lineAsset?.attachment || lineAsset?.url;
-    if (lineAsset?.exists && lineFile) {
-        try {
-            await channel.send({
-                files: [lineFile],
-            });
-        } catch (err) {
-            console.error("[GirlsApply] Error sending line separator:", err.message);
-        }
-    }
-
-    const claimContainer = new ContainerBuilder().addActionRowComponents(claimButton);
-    await channel.send({
-        flags: MessageFlags.IsComponentsV2 | MessageFlags.IsPersistent,
-        components: [claimContainer],
-    });
+    const { sendTicketLineAndClaim } = require("../core/ticketFooter");
+    await sendTicketLineAndClaim(channel, claimButton, "GirlsApply");
 
     return channel;
 }

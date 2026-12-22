@@ -216,7 +216,7 @@ async function createResponsibilitiesTicket({ guild, user }) {
   await channel.send({
     flags: MessageFlags.IsComponentsV2 | MessageFlags.IsPersistent,
     components: [container],
-    files: respAsset.exists ? [respAsset.attachment] : [],
+    files: respAsset.exists && respAsset.attachment ? [respAsset.attachment] : [],
   });
 
   const serverName = lang === "en"
@@ -226,25 +226,8 @@ async function createResponsibilitiesTicket({ guild, user }) {
 
   await channel.send(welcomeMessage);
 
-  const lineAsset = getAsset("line");
-  const lineFile = lineAsset?.attachment || lineAsset?.url;
-  if (lineAsset?.exists && lineFile) {
-    try {
-      await channel.send({
-        files: [lineFile],
-      });
-    } catch (err) {
-      console.error("[Responsibilities] Error sending line separator:", err.message);
-    }
-  }
-
-  const claimContainer = new ContainerBuilder().addActionRowComponents(
-    claimButton
-  );
-  await channel.send({
-    flags: MessageFlags.IsComponentsV2 | MessageFlags.IsPersistent,
-    components: [claimContainer],
-  });
+  const { sendTicketLineAndClaim } = require("../tickets/core/ticketFooter");
+  await sendTicketLineAndClaim(channel, claimButton, "Responsibilities");
 
   return channel;
 }

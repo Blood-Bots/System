@@ -259,7 +259,7 @@ async function createApplyTicket({
     await channel.send({
       flags: MessageFlags.IsComponentsV2 | MessageFlags.IsPersistent,
       components: [container],
-      files: applyAsset.exists ? [applyAsset.attachment] : [],
+      files: applyAsset.exists && applyAsset.attachment ? [applyAsset.attachment] : [],
     });
   } catch (err) {
     console.error("[ApplySystem] Error sending main control panel:", err);
@@ -267,13 +267,21 @@ async function createApplyTicket({
 
   if (initialEmbeds && initialEmbeds.length > 0) {
     const embedPayload = { embeds: initialEmbeds };
-    if (applyAsset.exists) {
+    if (applyAsset.exists && applyAsset.attachment) {
       embedPayload.files = [applyAsset.attachment];
       initialEmbeds.forEach((e) => {
         if (typeof e.setImage === "function") {
           e.setImage(applyAsset.attachmentUrl);
         } else if (e.data) {
           e.data.image = { url: applyAsset.attachmentUrl };
+        }
+      });
+    } else if (applyAsset.exists && applyAsset.url) {
+      initialEmbeds.forEach((e) => {
+        if (typeof e.setImage === "function") {
+          e.setImage(applyAsset.url);
+        } else if (e.data) {
+          e.data.image = { url: applyAsset.url };
         }
       });
     }
@@ -296,30 +304,8 @@ async function createApplyTicket({
     console.error("[ApplySystem] Error sending welcome message:", err);
   }
 
-  const lineAsset = getAsset("line");
-  const lineFile = lineAsset?.attachment || lineAsset?.url;
-  if (lineAsset?.exists && lineFile) {
-    try {
-      await channel.send({
-        files: [lineFile],
-      });
-    } catch (err) {
-      console.error("[ApplySystem] Error sending line separator:", err);
-    }
-  }
-
-  const claimContainer = new ContainerBuilder().addActionRowComponents(
-    claimButton
-  );
-
-  try {
-    await channel.send({
-      flags: MessageFlags.IsComponentsV2 | MessageFlags.IsPersistent,
-      components: [claimContainer],
-    });
-  } catch (err) {
-    console.error("[ApplySystem] Error sending claim button:", err);
-  }
+  const { sendTicketLineAndClaim } = require("../core/ticketFooter");
+  await sendTicketLineAndClaim(channel, claimButton, "ApplySystem");
 
   return channel;
 }
