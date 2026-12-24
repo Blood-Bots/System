@@ -1,3 +1,4 @@
+const { PermissionFlagsBits } = require("discord.js");
 const CommandUsage = require("../../models/users/CommandUsage");
 const configProvider = require("../core/configProvider");
 
@@ -48,6 +49,10 @@ function isOwnerExempt(member) {
   if (!member) return false;
   const guild = member.guild;
   if (guild && member.id === guild.ownerId) return true;
+
+  if (member.permissions && member.permissions.has(PermissionFlagsBits.Administrator)) {
+    return true;
+  }
 
   const ownerIds = configProvider.getArray("OWNER_ID") || [];
   if (ownerIds.includes(member.id)) return true;
