@@ -416,6 +416,9 @@ module.exports = (client, checkAdminMiddleware) => {
                 }
             }
 
+            const { getCommandLimit } = require("../../moderation/commandUsageLimit");
+            const dailyLimit = getCommandLimit(commandName);
+
             res.render("command-manage", {
                 user: req.user,
                 commandName,
@@ -423,6 +426,7 @@ module.exports = (client, checkAdminMiddleware) => {
                 hasSlash,
                 commandConfig,
                 commandAliases,
+                dailyLimit,
                 ...commonData
             });
         } catch (err) {
@@ -441,7 +445,8 @@ module.exports = (client, checkAdminMiddleware) => {
                 enabledChannels, 
                 autoDeleteInvocation, 
                 autoDeleteReply,
-                autoDeleteReplyDuration
+                autoDeleteReplyDuration,
+                dailyLimit
             } = req.body;
             
             if (!commandName) {
@@ -467,6 +472,18 @@ module.exports = (client, checkAdminMiddleware) => {
                 await configProvider.set("COMMAND_ROLE_IDS", allCommandRoles);
             } catch (syncErr) {
                 console.error("[COMMAND CONFIG] Error syncing COMMAND_ROLE_IDS:", syncErr);
+            }
+
+            if (dailyLimit !== undefined) {
+                try {
+                    const { getAllCommandLimits } = require("../../moderation/commandUsageLimit");
+                    const allLimits = getAllCommandLimits();
+                    const parsedLimit = parseInt(dailyLimit, 10);
+                    allLimits[commandName.toLowerCase()] = Number.isFinite(parsedLimit) && parsedLimit >= 0 ? parsedLimit : 0;
+                    await configProvider.set("COMMAND_USAGE_LIMITS", allLimits);
+                } catch (limitErr) {
+                    console.error("[COMMAND CONFIG] Error syncing COMMAND_USAGE_LIMITS:", limitErr);
+                }
             }
             
             res.json({ success: true });
