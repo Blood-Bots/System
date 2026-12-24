@@ -48,6 +48,10 @@ function fitText(ctx, value, maxWidth, startSize, minSize = 22) {
 
 function periodInfo(period) {
   if (period === 'daily') return { title: 'TODAY', label: t('ui_utils.lb_today', getBotLang(_cpI18n)), field: 'daily' };
+  if (period === 'yesterday') {
+    const isEn = getBotLang(_cpI18n) === 'en';
+    return { title: 'YESTERDAY', label: isEn ? 'Yesterday' : 'أمس', field: 'lastDaily' };
+  }
   if (period === 'weekly') return { title: 'THIS WEEK', label: t('ui_utils.lb_week', getBotLang(_cpI18n)), field: 'weekly' };
   if (period === 'monthly') return { title: 'THIS MONTH', label: t('ui_utils.lb_month', getBotLang(_cpI18n)), field: 'monthly' };
   return { title: 'ALL TIME', label: t('ui_utils.lb_all', getBotLang(_cpI18n)), field: 'total' };
@@ -198,10 +202,22 @@ async function renderStateImage({ guild, period = 'daily' }) {
   if (!/^\d{17,20}$/.test(currentGuildId)) throw new Error('Invalid current guild id');
   const info = periodInfo(period);
   const now = new Date();
-  const since = period === 'daily' ? new Date(getLastDailyReset(now)) : period === 'weekly' ? new Date(getLastWeeklyReset(now)) : new Date(0);
-  const analyticsSince = period === 'total' ? new Date(0) : require('./analyticsHelper').getAnalyticDay(since);
+  const { getAnalyticDay } = require('./analyticsHelper');
+  let analyticsQuery;
+  if (period === 'yesterday') {
+    const todayReset = new Date(getLastDailyReset(now));
+    const yesterdayStart = new Date(todayReset.getTime() - 24 * 60 * 60 * 1000);
+    analyticsQuery = {
+      guildId: currentGuildId,
+      date: { $gte: getAnalyticDay(yesterdayStart), $lt: getAnalyticDay(todayReset) },
+    };
+  } else {
+    const since = period === 'daily' ? new Date(getLastDailyReset(now)) : period === 'weekly' ? new Date(getLastWeeklyReset(now)) : new Date(0);
+    const analyticsSince = period === 'total' ? new Date(0) : getAnalyticDay(since);
+    analyticsQuery = { guildId: currentGuildId, date: { $gte: analyticsSince } };
+  }
   const [analytics, stats] = await Promise.all([
-    GuildAnalytics.find({ guildId: currentGuildId, date: { $gte: analyticsSince } }).sort({ date: 1 }).read('primary').lean().exec(),
+    GuildAnalytics.find(analyticsQuery).sort({ date: 1 }).read('primary').lean().exec(),
     UserStats.find({ guildId: currentGuildId }).select({ [`messages.${info.field}`]: 1, [`voice.${info.field}`]: 1 }).read('primary').lean().exec(),
   ]);
   const sums = analytics.reduce((acc, row) => {

@@ -6,6 +6,7 @@ const { t, getBotLang } = require('../../../utils/core/i18n');
 function parsePeriod(args = []) {
   const value = String(args[0] || '').toLowerCase();
   if (['day', 'daily', 'today', 'يوم', 'اليوم'].includes(value)) return 'daily';
+  if (['yesterday', 'lastdaily', 'امس', 'أمس', 'امبارح', 'البارحة'].includes(value)) return 'yesterday';
   if (['week', 'weekly', 'اسبوع', 'أسبوع', 'هذاالأسبوع'].includes(value)) return 'weekly';
   if (['total', 'all', 'alltime', 'عام', 'كامل'].includes(value)) return 'total';
   return 'daily';
