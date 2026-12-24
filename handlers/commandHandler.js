@@ -4,6 +4,7 @@ const Alias = require('../models/users/Alias');
 const configProvider = require('../systems/core/configProvider');
 const emojis = require("../data/emojis");
 const logger = require('../utils/core/logger');
+const { checkCommandUsageLimit, recordCommandUsage } = require('../systems/moderation/commandUsageLimit');
 
 let aliasCache = {};
 
@@ -165,6 +166,14 @@ async function handlePrefixCommand(client, message, prefix) {
       return;
     }
 
+    const usageCheck = await checkCommandUsageLimit(message.member, name);
+    if (!usageCheck.allowed) {
+      await message.reply(
+        `${emojis.error} لقد استهلكت الحد اليومي لاستخدام أمر **${usageCheck.commandName}** (**${usageCheck.used}/${usageCheck.limit}**).`
+      ).catch(() => {});
+      return;
+    }
+
 
 
     const cmdConfig = configProvider.get(`CMD_CONFIG_${name}`) || {};
@@ -209,6 +218,9 @@ async function handlePrefixCommand(client, message, prefix) {
     if (prefixPath) {
       const cmd = require(prefixPath);
       await cmd.execute(client, message, args);
+      if (args.length > 0 || name === "unbanall") {
+        await recordCommandUsage(message.member, name);
+      }
 
       const { logCommandUsage } = require('../utils/core/logger');
       logCommandUsage(client, {
@@ -236,6 +248,9 @@ async function handlePrefixCommand(client, message, prefix) {
     const cmd = require(cmdPath);
     if (cmd.execute) {
       await cmd.execute(client, message, args);
+      if (args.length > 0 || name === "unbanall") {
+        await recordCommandUsage(message.member, name);
+      }
 
       const { logCommandUsage } = require('../utils/core/logger');
       logCommandUsage(client, {
@@ -273,6 +288,14 @@ async function handleAliasCommand(client, message) {
     }
 
     if (!checkCommandPermissions(message.member, message.channel, commandName)) {
+      return true;
+    }
+
+    const usageCheck = await checkCommandUsageLimit(message.member, commandName);
+    if (!usageCheck.allowed) {
+      await message.reply(
+        `${emojis.error} لقد استهلكت الحد اليومي لاستخدام أمر **${usageCheck.commandName}** (**${usageCheck.used}/${usageCheck.limit}**).`
+      ).catch(() => {});
       return true;
     }
 
@@ -327,6 +350,9 @@ async function handleAliasCommand(client, message) {
     if (prefixPath) {
       const cmd = require(prefixPath);
       await cmd.execute(client, message, args);
+      if (args.length > 0 || commandName.toLowerCase() === "unbanall") {
+        await recordCommandUsage(message.member, commandName);
+      }
 
       const { logCommandUsage } = require('../utils/core/logger');
       logCommandUsage(client, {
@@ -351,6 +377,9 @@ async function handleAliasCommand(client, message) {
       const cmd = require(cmdPath);
       if (cmd.execute) {
         await cmd.execute(client, message, args);
+        if (args.length > 0 || commandName.toLowerCase() === "unbanall") {
+          await recordCommandUsage(message.member, commandName);
+        }
 
         const { logCommandUsage } = require('../utils/core/logger');
         logCommandUsage(client, {

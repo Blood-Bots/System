@@ -349,6 +349,15 @@ module.exports = {
         });
       }
 
+      const { checkCommandUsageLimit, recordCommandUsage } = require('../../systems/moderation/commandUsageLimit');
+      const usageCheck = await checkCommandUsageLimit(interaction.member, commandName);
+      if (!usageCheck.allowed) {
+        return interaction.reply({
+          content: `${emojis.error} لقد استهلكت الحد اليومي لاستخدام أمر **${usageCheck.commandName}** (**${usageCheck.used}/${usageCheck.limit}**).`,
+          flags: MessageFlags.Ephemeral,
+        });
+      }
+
       const command = interaction.client.slashCommands?.get(commandName);
       if (!command) {
         return interaction.reply({
@@ -359,6 +368,7 @@ module.exports = {
       try {
         if (command.slashExecute) {
           await command.slashExecute(interaction);
+          await recordCommandUsage(interaction.member, commandName);
           const { logCommandUsage } = require('../../utils/core/logger');
           const args = interaction.options.data
             .map((opt) => `${opt.name}:${opt.value}`)

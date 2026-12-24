@@ -92,6 +92,9 @@ module.exports = (client, checkAdminMiddleware) => {
             }
         }
 
+        const { getAllCommandLimits } = require('../../moderation/commandUsageLimit');
+        rolesConfig.COMMAND_USAGE_LIMITS = getAllCommandLimits();
+
         res.render("roles", { 
             user: req.user, 
             rolesConfig,
@@ -105,6 +108,7 @@ module.exports = (client, checkAdminMiddleware) => {
         try {
             const updates = req.body;
             const commandRoleIds = {};
+            const commandUsageLimits = {};
             const affectedSystems = new Set();
             const finalUpdates = {};
             
@@ -112,6 +116,10 @@ module.exports = (client, checkAdminMiddleware) => {
                 if (key.startsWith("cmd_")) {
                     const cmdName = key.replace("cmd_", "");
                     commandRoleIds[cmdName] = value ? value.split(',').map(id => id.trim()) : [];
+                } else if (key.startsWith("limit_")) {
+                    const cmdName = key.replace("limit_", "").toLowerCase();
+                    const parsed = parseInt(value, 10);
+                    commandUsageLimits[cmdName] = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
                 } else {
                     let parsedValue = value;
                     const arrayKeys = [
@@ -149,6 +157,9 @@ module.exports = (client, checkAdminMiddleware) => {
 
             if (Object.keys(commandRoleIds).length > 0) {
                 await configProvider.set("COMMAND_ROLE_IDS", commandRoleIds);
+            }
+            if (Object.keys(commandUsageLimits).length > 0) {
+                await configProvider.set("COMMAND_USAGE_LIMITS", commandUsageLimits);
             }
 
             if (updates.PRISON_ROLE_ID) {

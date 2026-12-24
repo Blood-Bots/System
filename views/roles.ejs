@@ -188,13 +188,30 @@
                                             'warn', 'removewarn', 'resetwarns', 'clear',
                                             'lock', 'unlock', 'move', 'role',
                                             'addemoji', 'addsticker', 'who'
-                                            ]; commands.forEach(cmd=> {
+                                            ];
+                                            const defaultLimited = ['ban', 'unban', 'unbanall', 'kick', 'role', 'prison', 'unprison'];
+                                            const usageLimits = rolesConfig.COMMAND_USAGE_LIMITS || {};
+                                            commands.forEach(cmd=> {
                                             const currentRoles = (rolesConfig.COMMAND_ROLE_IDS &&
                                             rolesConfig.COMMAND_ROLE_IDS[cmd]) || [];
+                                            const currentLimit = Object.prototype.hasOwnProperty.call(usageLimits, cmd)
+                                                ? usageLimits[cmd]
+                                                : (defaultLimited.includes(cmd) ? 3 : 0);
                                             %>
-                                            <%- renderRoleSelector("cmd_" + cmd, t('dash.rol_cmd_prefix') + ' ' +
-                                                cmd.toUpperCase(), t('dash.rol_cmd_desc')
-                                                , currentRoles, true) %>
+                                            <div class="cmd-perm-card" style="display: flex; flex-direction: column; gap: 8px;">
+                                                <%- renderRoleSelector("cmd_" + cmd, t('dash.rol_cmd_prefix') + ' ' +
+                                                    cmd.toUpperCase(), t('dash.rol_cmd_desc')
+                                                    , currentRoles, true) %>
+                                                <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 12px; border-radius: 10px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06);">
+                                                    <label for="limit_<%= cmd %>" style="font-size: 0.78rem; color: var(--text-dim); margin: 0;">
+                                                        الحد اليومي للشخص (0 = مفتوح)
+                                                    </label>
+                                                    <input type="number" id="limit_<%= cmd %>" name="limit_<%= cmd %>" min="0" step="1"
+                                                        value="<%= currentLimit %>"
+                                                        class="glowing-input"
+                                                        style="width: 78px; text-align: center; padding: 4px 8px; border-radius: 8px; font-size: 0.82rem; font-weight: 700;">
+                                                </div>
+                                            </div>
                                             <% }) %>
                                     </div>
                                 </div>
