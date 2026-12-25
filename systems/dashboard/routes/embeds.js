@@ -75,7 +75,7 @@ module.exports = (client, checkAdminMiddleware) => {
             createdBy: req.user?.id || null,
           },
         },
-        { upsert: true, new: true }
+        { upsert: true, returnDocument: 'after' }
       ).lean();
 
       res.json({ ok: true, panel: doc });

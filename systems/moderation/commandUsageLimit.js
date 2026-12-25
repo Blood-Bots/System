@@ -119,7 +119,7 @@ async function recordCommandUsage(member, commandName) {
     await CommandUsage.findOneAndUpdate(
       { guildId, userId, commandName: cmd, dateKey },
       { $inc: { count: 1 }, $set: { updatedAt: new Date() } },
-      { upsert: true, new: true }
+      { upsert: true, returnDocument: 'after' }
     );
   } catch (err) {
     console.error("[CommandUsageLimit] Failed to persist usage:", err.message);

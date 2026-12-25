@@ -175,6 +175,9 @@ async function closeTicket(interaction) {
       }
       await channel.edit(editOptions);
     } catch (e) {
+      if (e?.code === 10003) {
+        return;
+      }
       logger.error("TICKETS", "Channel Edit Error on close", e);
     }
 

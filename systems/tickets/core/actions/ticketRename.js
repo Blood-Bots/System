@@ -82,6 +82,9 @@ async function renameTicket(interaction, newName) {
       }).catch(() => {});
     }
   } catch (error) {
+    if (error?.code === 10003) {
+      return;
+    }
     console.error("Error renaming ticket:", error);
     if (interaction.deferred || interaction.replied) {
       await interaction.editReply({
