@@ -222,6 +222,7 @@ function init(client) {
 
     app.listen(PORT, () => {
         logger.success("SERVER", `Combined Dashboard server running on port ${PORT}`);
+        setTimeout(() => getCommonData(client).catch(() => {}), 2000);
     });
 }
 

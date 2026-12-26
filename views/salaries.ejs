@@ -96,7 +96,7 @@
                             </div>
                             <span class="salary-card-title"><%= t('dash.sal_c1') %></span>
                         </div>
-                        <div class="salary-card-value" id="statToday" style="color: #22c55e;">-</div>
+                        <div class="salary-card-value" id="statToday" style="color: #22c55e;"><%= (typeof initialStats !== 'undefined' && initialStats) ? initialStats.todayFormatted : '-' %></div>
                     </div>
 
                     <div class="salary-card">
@@ -106,7 +106,7 @@
                             </div>
                             <span class="salary-card-title"><%= t('dash.sal_c2') %></span>
                         </div>
-                        <div class="salary-card-value" id="statYesterday" style="color: #38bdf8;">-</div>
+                        <div class="salary-card-value" id="statYesterday" style="color: #38bdf8;"><%= (typeof initialStats !== 'undefined' && initialStats) ? initialStats.yesterdayFormatted : '-' %></div>
                     </div>
 
                     <div class="salary-card">
@@ -116,7 +116,7 @@
                             </div>
                             <span class="salary-card-title"><%= t('dash.sal_c3') %></span>
                         </div>
-                        <div class="salary-card-value" id="statAllTime" style="color: #eab308;">-</div>
+                        <div class="salary-card-value" id="statAllTime" style="color: #eab308;"><%= (typeof initialStats !== 'undefined' && initialStats) ? initialStats.allTimeFormatted : '-' %></div>
                     </div>
 
                     <div class="salary-card">
@@ -302,10 +302,13 @@
                                 const parts = item.split('=').map(p => p.trim());
                                 if (parts.length >= 2) {
                                     const msgs = parseInt(parts[0], 10);
-                                    const amtStr = parts[1].toLowerCase().replace(/m$/, '').trim();
-                                    const amt = parseFloat(amtStr);
+                                    const rawAmt = parts[1].toLowerCase().trim();
+                                    let unit = 'm';
+                                    if (rawAmt.endsWith('b')) unit = 'b';
+                                    else if (rawAmt.endsWith('m')) unit = 'm';
+                                    const amt = parseFloat(rawAmt.replace(/[mbk]$/, '').trim());
                                     if (!isNaN(msgs) && !isNaN(amt) && msgs > 0) {
-                                        tiers.push({ messages: msgs, millions: amt });
+                                        tiers.push({ messages: msgs, value: amt, unit });
                                     }
                                 }
                             }
@@ -355,10 +358,13 @@
 
                                     <div style="color: var(--text-dim); font-weight: 800; font-size: 1.1rem;">=</div>
 
-                                    <div style="display: flex; align-items: center; gap: 8px; flex: 1; min-width: 180px;">
+                                    <div style="display: flex; align-items: center; gap: 8px; flex: 1; min-width: 210px;">
                                         <label style="font-size: 0.82rem; color: var(--text-dim); white-space: nowrap;"><%= t('dash.sal_tier_amt') %></label>
-                                        <input type="number" step="any" class="glowing-input tier-amt-input" value="${tier.millions}" placeholder="<%= t('dash.sal_tier_amt_ph') %>" style="width: 100%; border-radius: 8px; padding: 8px 12px; font-size: 0.88rem; font-family: 'JetBrains Mono', monospace;">
-                                        <span style="font-size: 0.8rem; font-weight: 800; color: #22c55e; background: rgba(34, 197, 94, 0.12); padding: 6px 10px; border-radius: 8px; border: 1px solid rgba(34, 197, 94, 0.25);">m</span>
+                                        <input type="number" step="any" min="0" class="glowing-input tier-amt-input" value="${tier.value}" placeholder="<%= t('dash.sal_tier_amt_ph') %>" style="width: 100%; border-radius: 8px; padding: 8px 12px; font-size: 0.88rem; font-family: 'JetBrains Mono', monospace;">
+                                        <select class="glowing-input tier-unit-select" style="width: auto; min-width: 105px; border-radius: 8px; padding: 8px 10px; font-size: 0.82rem; font-weight: 700; color: #22c55e; background: rgba(20, 21, 26, 0.95); border: 1px solid rgba(34, 197, 94, 0.35);">
+                                            <option value="m" ${tier.unit === 'm' ? 'selected' : ''}><%= t('dash.sal_unit_m') %></option>
+                                            <option value="b" ${tier.unit === 'b' ? 'selected' : ''}><%= t('dash.sal_unit_b') %></option>
+                                        </select>
                                     </div>
 
                                     <button type="button" class="btn-delete-tier" data-index="${index}" style="background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.25); color: #ef4444; border-radius: 10px; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s ease;" title="<%= t('dash.ar_delete') %>">
@@ -380,9 +386,10 @@
                             rows.forEach(row => {
                                 const msgsVal = parseInt(row.querySelector('.tier-msgs-input')?.value, 10);
                                 const amtVal = parseFloat(row.querySelector('.tier-amt-input')?.value);
+                                const unitVal = row.querySelector('.tier-unit-select')?.value || 'm';
 
                                 if (!isNaN(msgsVal) && !isNaN(amtVal) && msgsVal > 0) {
-                                    updatedList.push({ messages: msgsVal, millions: amtVal });
+                                    updatedList.push({ messages: msgsVal, value: amtVal, unit: unitVal });
                                 }
                             });
                             if (updatedList.length > 0) {
@@ -391,8 +398,12 @@
                         };
 
                         const attachRowEvents = () => {
-                            document.querySelectorAll('.tier-msgs-input, .tier-amt-input').forEach(input => {
+                            document.querySelectorAll('.tier-msgs-input, .tier-amt-input, .tier-unit-select').forEach(input => {
                                 input.addEventListener('input', () => {
+                                    compileAndSync();
+                                    triggerSaveBar();
+                                });
+                                input.addEventListener('change', () => {
                                     compileAndSync();
                                     triggerSaveBar();
                                 });
@@ -412,13 +423,13 @@
                         const compileAndSync = () => {
                             syncCurrentTiersFromDOM();
 
-                            const compiledString = currentTiers.map(t => `${t.messages}=${t.millions}m`).join(', ');
+                            const compiledString = currentTiers.map(t => `${t.messages}=${t.value}${t.unit}`).join(', ');
                             salaryTiersHidden.value = compiledString;
                             tierPreviewString.textContent = compiledString || "<%= t('dash.sal_no_valid_tiers') %>";
 
                             parsedTiersData = currentTiers.map(t => ({
                                 messages: t.messages,
-                                amount: t.millions * 1_000_000
+                                amount: t.value * (t.unit === 'b' ? 1_000_000_000 : 1_000_000)
                             }));
 
                             if (statTiersCount) {
@@ -434,9 +445,10 @@
                             syncCurrentTiersFromDOM();
                             const lastTier = currentTiers[currentTiers.length - 1];
                             const nextMsgs = lastTier ? lastTier.messages + 500 : 500;
-                            const nextAmt = lastTier ? lastTier.millions + 40 : 40;
+                            const nextAmt = lastTier ? (lastTier.unit === 'b' ? Math.round((lastTier.value + 0.5) * 100) / 100 : lastTier.value + 40) : 40;
+                            const nextUnit = lastTier ? lastTier.unit : 'm';
 
-                            currentTiers.push({ messages: nextMsgs, millions: nextAmt });
+                            currentTiers.push({ messages: nextMsgs, value: nextAmt, unit: nextUnit });
                             renderTiersUI();
                             triggerSaveBar();
                         });
@@ -537,8 +549,10 @@
                                     return;
                                 }
                                 const amt = calcSalaryLocal(msgs, parsedTiersData);
-                                const m = Math.round((amt / 1_000_000) * 100) / 100;
-                                simResult.textContent = `<%= t('dash.sal_sim_res') %> ${m}m (${amt.toLocaleString('en-US')})`;
+                                const formattedAmt = amt >= 1_000_000_000
+                                    ? `${Math.round((amt / 1_000_000_000) * 100) / 100}b`
+                                    : `${Math.round((amt / 1_000_000) * 100) / 100}m`;
+                                simResult.textContent = `<%= t('dash.sal_sim_res') %> ${formattedAmt} (${amt.toLocaleString('en-US')})`;
                                 simResult.style.color = '#22c55e';
                             };
 
@@ -596,7 +610,12 @@
                         }
                         renderIgnoredChips();
 
-                        fetchSalaryData();
+                        const initialStatsData = <%- JSON.stringify(typeof initialStats !== 'undefined' && initialStats ? initialStats : null) %>;
+                        if (initialStatsData && initialStatsData.success) {
+                            renderTable(initialStatsData.topUsers || []);
+                        } else {
+                            fetchSalaryData();
+                        }
                     });
                 </script>
             </div>

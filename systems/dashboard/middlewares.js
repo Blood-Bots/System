@@ -141,60 +141,72 @@ async function getAnalyticsData(guildId, days = 7) {
 
 let commonDataCache = null;
 let commonDataCacheExpiresAt = 0;
+let commonDataRefreshing = null;
 
 function clearCommonDataCache() {
     commonDataCache = null;
     commonDataCacheExpiresAt = 0;
 }
 
+async function refreshCommonData(client) {
+    if (commonDataRefreshing) return commonDataRefreshing;
+    commonDataRefreshing = (async () => {
+        const guildId = configProvider.get("GUILD_ID");
+        let guildName = "Unknown Guild";
+        let guildIcon = null;
+        let roles = [];
+        let channels = [];
+        let categories = [];
+        try {
+            if (guildId) {
+                const guild = client.guilds.cache.get(guildId) || await client.guilds.fetch(guildId).catch(() => null);
+                if (guild) {
+                    guildName = guild.name;
+                    guildIcon = typeof guild.iconURL === 'function' ? guild.iconURL({ size: 128 }) : null;
+                    roles = guild.roles.cache
+                        .filter(r => !r.managed && r.id !== guild.id)
+                        .map(r => ({ id: r.id, name: r.name, color: r.hexColor, position: r.rawPosition }));
+                    
+                    const allChannels = guild.channels.cache;
+                    channels = allChannels
+                        .filter(c => c && (c.type === 0 || c.type === 2))
+                        .map(c => ({ id: c.id, name: c.name, position: c.rawPosition, type: c.type }));
+                    categories = allChannels
+                        .filter(c => c && c.type === 4)
+                        .map(c => ({ id: c.id, name: c.name, position: c.rawPosition }));
+                }
+            }
+        } catch (e) {
+            console.error("[SERVER] Error fetching guild data:", e);
+        }
+
+        commonDataCache = { 
+            guildName, 
+            guildIcon,
+            serverNameAr: configProvider.get("SERVER_NAME_AR") || "بلود",
+            serverNameEn: configProvider.get("SERVER_NAME_EN") || "Blood",
+            prefix: configProvider.get("PREFIX") || "$",
+            roles: roles.sort((a,b) => b.position - a.position),
+            channels: channels.sort((a,b) => a.position - b.position),
+            categories: categories.sort((a,b) => a.position - b.position),
+            guildMemberCount: guildId ? (client.guilds.cache.get(guildId)?.memberCount || 0) : 0
+        };
+        commonDataCacheExpiresAt = Date.now() + 120000; // Cache for 2m
+        return commonDataCache;
+    })().finally(() => {
+        commonDataRefreshing = null;
+    });
+    return commonDataRefreshing;
+}
+
 async function getCommonData(client) {
-    if (commonDataCache && Date.now() < commonDataCacheExpiresAt) {
+    if (commonDataCache) {
+        if (Date.now() >= commonDataCacheExpiresAt) {
+            refreshCommonData(client).catch(() => {});
+        }
         return commonDataCache;
     }
-
-    const guildId = configProvider.get("GUILD_ID");
-    let guildName = "Unknown Guild";
-    let guildIcon = null;
-    let roles = [];
-    let channels = [];
-    let categories = [];
-    try {
-        if (guildId) {
-            const guild = client.guilds.cache.get(guildId) || await client.guilds.fetch(guildId).catch(() => null);
-            if (guild) {
-                guildName = guild.name;
-                guildIcon = typeof guild.iconURL === 'function' ? guild.iconURL({ size: 128 }) : null;
-                roles = guild.roles.cache
-                    .filter(r => !r.managed && r.id !== guild.id)
-                    .map(r => ({ id: r.id, name: r.name, color: r.hexColor, position: r.rawPosition }));
-                
-                const allChannels = guild.channels.cache;
-                channels = allChannels
-                    .filter(c => c && (c.type === 0 || c.type === 2))
-                    .map(c => ({ id: c.id, name: c.name, position: c.rawPosition, type: c.type }));
-                categories = allChannels
-                    .filter(c => c && c.type === 4)
-                    .map(c => ({ id: c.id, name: c.name, position: c.rawPosition }));
-            }
-        }
-    } catch (e) {
-        console.error("[SERVER] Error fetching guild data:", e);
-    }
-
-    commonDataCache = { 
-        guildName, 
-        guildIcon,
-        serverNameAr: configProvider.get("SERVER_NAME_AR") || "بلود",
-        serverNameEn: configProvider.get("SERVER_NAME_EN") || "Blood",
-        prefix: configProvider.get("PREFIX") || "$",
-        roles: roles.sort((a,b) => b.position - a.position),
-        channels: channels.sort((a,b) => a.position - b.position),
-        categories: categories.sort((a,b) => a.position - b.position),
-        guildMemberCount: guildId ? (client.guilds.cache.get(guildId)?.memberCount || 0) : 0
-    };
-    commonDataCacheExpiresAt = Date.now() + 20000; // Cache for 20s
-
-    return commonDataCache;
+    return refreshCommonData(client);
 }
 
 module.exports = {
