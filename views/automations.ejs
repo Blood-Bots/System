@@ -369,12 +369,12 @@
                     <div class="title-left">
                         <p class="page-eyebrow">Automation Engine</p>
                         <h1 style="font-family: var(--font-jakarta), 'Cairo', sans-serif;"><%= t('sidebar.automations') %></h1>
-                        <p class="page-subtitle">إنشاء وإدارة قواعد الأتمتة الذكية (توزيع رتب، ردود فورية، إيمبدات، وأوامر) مع تحديث فوري للبوت.</p>
+                        <p class="page-subtitle"><%= t('dash.auto_subtitle') %></p>
                     </div>
                     <div class="title-right">
                         <button type="button" class="btn btn-primary" onclick="openAutomationModal()"
                             style="border-radius: 12px; height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; padding: 0 20px; font-weight: 700; cursor: pointer;">
-                            <span>إنشاء قاعدة أتمتة</span>
+                            <span><%= t('dash.auto_create_btn') %></span>
                             <%- getIconsaxHelper('add-circle', 'width: 18px; height: 18px; color: #090a0c;') %>
                         </button>
                     </div>
@@ -390,21 +390,21 @@
                 <div class="auto-stats-grid fade-in">
                     <div class="auto-stat-card">
                         <div>
-                            <div class="auto-stat-label">إجمالي القواعد</div>
+                            <div class="auto-stat-label"><%= t('dash.auto_stat_total') %></div>
                             <div class="auto-stat-value en-num" id="statTotal"><%= totalRules %></div>
                         </div>
                         <div class="auto-stat-icon"><%- getIconsaxHelper('flash-1', 'width: 20px; height: 20px;') %></div>
                     </div>
                     <div class="auto-stat-card">
                         <div>
-                            <div class="auto-stat-label">القواعد المفعّلة</div>
+                            <div class="auto-stat-label"><%= t('dash.auto_stat_active') %></div>
                             <div class="auto-stat-value en-num" id="statActive"><%= activeRules %></div>
                         </div>
                         <div class="auto-stat-icon"><%- getIconsaxHelper('tick-circle', 'width: 20px; height: 20px; color: #4ade80;') %></div>
                     </div>
                     <div class="auto-stat-card">
                         <div>
-                            <div class="auto-stat-label">إجمالي مرات التنفيذ</div>
+                            <div class="auto-stat-label"><%= t('dash.auto_stat_exec') %></div>
                             <div class="auto-stat-value en-num" id="statExecutions"><%= totalExecutions %></div>
                         </div>
                         <div class="auto-stat-icon"><%- getIconsaxHelper('activity', 'width: 20px; height: 20px;') %></div>
@@ -416,12 +416,12 @@
                     <table class="premium-table responsive-table">
                         <thead>
                             <tr>
-                                <th style="width: 22%;">القاعدة والمحفز</th>
-                                <th style="width: 24%;">الشروط والنطاق</th>
-                                <th style="width: 24%;">الإجراءات</th>
-                                <th style="width: 12%;">التنفيذ</th>
-                                <th style="width: 8%;">الحالة</th>
-                                <th style="width: 10%; text-align: center;">إدارة</th>
+                                <th style="width: 22%;"><%= t('dash.auto_col_rule') %></th>
+                                <th style="width: 24%;"><%= t('dash.auto_col_cond') %></th>
+                                <th style="width: 24%;"><%= t('dash.auto_col_act') %></th>
+                                <th style="width: 12%;"><%= t('dash.auto_col_exec') %></th>
+                                <th style="width: 8%;"><%= t('dash.auto_col_status') %></th>
+                                <th style="width: 10%; text-align: center;"><%= t('dash.auto_col_manage') %></th>
                             </tr>
                         </thead>
                         <tbody id="automationsTbody">
@@ -431,64 +431,64 @@
                                         <div class="empty-icon" style="opacity: 0.25; display: flex; justify-content: center; margin-bottom: 12px;">
                                             <%- getIconsaxHelper('flash-1', 'width: 56px; height: 56px; color: #ffffff;') %>
                                         </div>
-                                        <h3 style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-weight: 800; color: #fff;">لا توجد قواعد أتمتة حالياً</h3>
-                                        <p style="font-size: 0.88rem; color: var(--text-dim); margin-top: 6px;">اضغط على "إنشاء قاعدة أتمتة" لبناء أول قاعدة (مثل إعطاء رتبة عند كتابة +pic).</p>
+                                        <h3 style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-weight: 800; color: #fff;"><%= t('dash.auto_empty_t') %></h3>
+                                        <p style="font-size: 0.88rem; color: var(--text-dim); margin-top: 6px;"><%= t('dash.auto_empty_d') %></p>
                                     </td>
                                 </tr>
                             <% } else { %>
                                 <% automations.forEach(rule => { %>
                                     <tr data-rule-id="<%= rule._id %>">
-                                        <td data-label="القاعدة والمحفز">
+                                        <td data-label="<%= t('dash.auto_col_rule') %>">
                                             <div style="display: flex; flex-direction: column; gap: 6px;">
                                                 <span style="font-weight: 800; color: #fff; font-size: 0.94rem;"><%= rule.name %></span>
                                                 <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
                                                     <span class="badge-pill accent en-num"><%= rule.trigger?.keyword %></span>
-                                                    <span class="badge-pill"><%= rule.trigger?.matchMode === 'starts_with' ? 'يبدأ بـ' : (rule.trigger?.matchMode === 'contains' ? 'يحتوي على' : 'مطابقة تامة') %></span>
+                                                    <span class="badge-pill"><%= rule.trigger?.matchMode === 'starts_with' ? t('dash.auto_match_starts') : (rule.trigger?.matchMode === 'contains' ? t('dash.auto_match_contains') : t('dash.auto_match_exact')) %></span>
                                                 </div>
                                             </div>
                                         </td>
-                                        <td data-label="الشروط والنطاق">
+                                        <td data-label="<%= t('dash.auto_col_cond') %>">
                                             <div style="display: flex; flex-wrap: wrap; gap: 6px;">
                                                 <span class="badge-pill">
-                                                    <%= rule.conditions?.targetScope === 'specific_roles' ? `رتب محددة (${(rule.conditions?.allowedRoleIds || []).length})` : 'جميع الأعضاء' %>
+                                                    <%= rule.conditions?.targetScope === 'specific_roles' ? `${t('dash.auto_scope_roles')} (${(rule.conditions?.allowedRoleIds || []).length})` : t('dash.auto_scope_all') %>
                                                 </span>
                                                 <span class="badge-pill">
-                                                    <%= rule.conditions?.channelScope === 'allowed_only' ? `رومات مسموحة (${(rule.conditions?.channelIds || []).length})` : (rule.conditions?.channelScope === 'ignored_only' ? `رومات مستثناة (${(rule.conditions?.channelIds || []).length})` : 'كل الرومات') %>
+                                                    <%= rule.conditions?.channelScope === 'allowed_only' ? `${t('dash.auto_ch_allowed')} (${(rule.conditions?.channelIds || []).length})` : (rule.conditions?.channelScope === 'ignored_only' ? `${t('dash.auto_ch_ignored')} (${(rule.conditions?.channelIds || []).length})` : t('dash.auto_ch_all')) %>
                                                 </span>
                                                 <% if (rule.conditions?.cooldownSeconds > 0) { %>
                                                     <span class="badge-pill en-num"><%= rule.conditions.cooldownSeconds %>s</span>
                                                 <% } %>
                                             </div>
                                         </td>
-                                        <td data-label="الإجراءات">
+                                        <td data-label="<%= t('dash.auto_col_act') %>">
                                             <div style="display: flex; flex-wrap: wrap; gap: 6px;">
-                                                <% const actLabels = { add_role: 'إعطاء رتبة', remove_role: 'إزالة رتبة', reply_message: 'رد برسالة', reply_embed: 'رد بـ Embed', send_dm: 'رسالة خاص', execute_command: 'تنفيذ أمر', delete_trigger: 'حذف الرسالة' }; %>
+                                                <% const actLabels = { add_role: t('dash.auto_act_add_role'), remove_role: t('dash.auto_act_remove_role'), reply_message: t('dash.auto_act_reply_message'), reply_embed: t('dash.auto_act_reply_embed'), send_dm: t('dash.auto_act_send_dm'), execute_command: t('dash.auto_act_execute_command'), delete_trigger: t('dash.auto_act_delete_trigger') }; %>
                                                 <% (rule.actions || []).forEach(act => { %>
                                                     <span class="badge-pill success"><%= actLabels[act.type] || act.type %></span>
                                                 <% }) %>
                                             </div>
                                         </td>
-                                        <td data-label="التنفيذ">
+                                        <td data-label="<%= t('dash.auto_col_exec') %>">
                                             <div style="display: flex; flex-direction: column; gap: 2px;">
-                                                <span class="en-num" style="font-weight: 800; color: #fff;"><%= rule.stats?.triggeredCount || 0 %> مرة</span>
+                                                <span class="en-num" style="font-weight: 800; color: #fff;"><%= rule.stats?.triggeredCount || 0 %> <%= t('dash.auto_times') %></span>
                                                 <span class="en-num" style="font-size: 0.72rem; color: var(--text-dim);">
-                                                    <%= rule.stats?.lastTriggeredAt ? new Date(rule.stats.lastTriggeredAt).toLocaleDateString('en-GB') : 'لم يُنفذ بعد' %>
+                                                    <%= rule.stats?.lastTriggeredAt ? new Date(rule.stats.lastTriggeredAt).toLocaleDateString('en-GB') : t('dash.auto_never') %>
                                                 </span>
                                             </div>
                                         </td>
-                                        <td data-label="الحالة">
+                                        <td data-label="<%= t('dash.auto_col_status') %>">
                                             <label class="switch-toggle">
                                                 <input type="checkbox" <%= rule.enabled ? 'checked' : '' %> onchange="toggleAutomation('<%= rule._id %>', this.checked, this)">
                                                 <span class="switch-slider"></span>
                                             </label>
                                         </td>
-                                        <td data-label="إدارة">
+                                        <td data-label="<%= t('dash.auto_col_manage') %>">
                                             <div class="action-buttons-center">
-                                                <button type="button" class="btn-icon hover-bounce" title="تعديل" onclick="editAutomation('<%= rule._id %>')"
+                                                <button type="button" class="btn-icon hover-bounce" title="<%= t('dash.auto_edit') %>" onclick="editAutomation('<%= rule._id %>')"
                                                     style="width: 36px; height: 36px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.06); background: rgba(255,255,255,0.03); display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
                                                     <%- getIconsaxHelper('edit', 'width: 16px; height: 16px;') %>
                                                 </button>
-                                                <button type="button" class="btn-icon delete-btn hover-bounce" title="حذف" onclick="deleteAutomation('<%= rule._id %>')"
+                                                <button type="button" class="btn-icon delete-btn hover-bounce" title="<%= t('dash.auto_delete') %>" onclick="deleteAutomation('<%= rule._id %>')"
                                                     style="width: 36px; height: 36px; border-radius: 8px; background: rgba(255, 255, 255, 0.03); border: 1px solid var(--border); color: var(--text-dim); display: inline-flex; align-items: center; justify-content: center; cursor: pointer;">
                                                     <%- getIconsaxHelper('trash', 'width: 16px; height: 16px;') %>
                                                 </button>
@@ -504,19 +504,19 @@
                 <!-- Audit Log Section -->
                 <div class="glass-panel fade-in" style="border-radius: 20px; padding: 20px; margin-top: 22px;">
                     <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
-                        <h3 style="margin: 0; font-size: 1rem; font-weight: 700; color: #fff;">سجل التعديلات (Audit Log)</h3>
-                        <span class="badge-pill en-num">آخر <%= auditLogs.length %> عمليات</span>
+                        <h3 style="margin: 0; font-size: 1rem; font-weight: 700; color: #fff;"><%= t('dash.auto_audit_t') %></h3>
+                        <span class="badge-pill en-num"><%= t('dash.auto_audit_cnt', { count: auditLogs.length }) %></span>
                     </div>
                     <% if (auditLogs.length === 0) { %>
-                        <p style="font-size: 0.84rem; color: var(--text-dim); margin: 0;">لا توجد تعديلات مسجلة بعد.</p>
+                        <p style="font-size: 0.84rem; color: var(--text-dim); margin: 0;"><%= t('dash.auto_audit_empty') %></p>
                     <% } else { %>
                         <div style="display: flex; flex-direction: column; gap: 8px;">
                             <% auditLogs.forEach(log => { %>
                                 <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-radius: 12px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); font-size: 0.82rem;">
                                     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                                         <span class="badge-pill"><%= log.action %></span>
-                                        <strong style="color: #fff;"><%= log.automationName || 'قاعدة' %></strong>
-                                        <span style="color: var(--text-dim);">بواسطة @<%= log.actorTag %></span>
+                                        <strong style="color: #fff;"><%= log.automationName || '-' %></strong>
+                                        <span style="color: var(--text-dim);"><%= t('dash.auto_audit_by') %> @<%= log.actorTag %></span>
                                     </div>
                                     <span class="en-num" style="color: var(--text-dim); font-size: 0.75rem;">
                                         <%= new Date(log.createdAt).toLocaleString('en-GB') %>
@@ -539,7 +539,7 @@
         <div class="modal-overlay" onclick="closeAutomationModal()"></div>
         <div class="modal-content automation-modal-box">
             <div class="modal-header">
-                <h2 id="modalTitle">إنشاء قاعدة أتمتة جديدة</h2>
+                <h2 id="modalTitle"><%= t('dash.auto_modal_new') %></h2>
                 <button type="button" class="close-btn" onclick="closeAutomationModal()">✕</button>
             </div>
             <div class="modal-body">
@@ -548,36 +548,36 @@
                 <!-- 1. Basic & Trigger -->
                 <div class="form-section-box">
                     <div class="form-section-title">
-                        <span>1. البيانات الأساسية والمحفز (Trigger)</span>
+                        <span><%= t('dash.auto_sec_1') %></span>
                         <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--text-secondary); cursor: pointer;">
-                            <input type="checkbox" id="ruleEnabled" checked> مفعّلة
+                            <input type="checkbox" id="ruleEnabled" checked> <%= t('dash.auto_enabled') %>
                         </label>
                     </div>
                     <div class="form-grid-2">
                         <div>
-                            <label class="field-label">اسم القاعدة</label>
-                            <input type="text" id="ruleName" class="dash-input" placeholder="مثال: إعطاء رتبة pic">
+                            <label class="field-label"><%= t('dash.auto_name_lbl') %></label>
+                            <input type="text" id="ruleName" class="dash-input" placeholder="<%= t('dash.auto_name_ph') %>">
                         </div>
                         <div>
-                            <label class="field-label">كلمة التفعيل (Keyword)</label>
-                            <input type="text" id="triggerKeyword" class="dash-input" placeholder="مثال: +pic" oninput="renderPreview()">
+                            <label class="field-label"><%= t('dash.auto_kw_lbl') %></label>
+                            <input type="text" id="triggerKeyword" class="dash-input" placeholder="<%= t('dash.auto_kw_ph') %>" oninput="renderPreview()">
                         </div>
                     </div>
                     <div class="form-grid-2">
                         <div>
-                            <label class="field-label">نمط المطابقة (Match Mode)</label>
+                            <label class="field-label"><%= t('dash.auto_mm_lbl') %></label>
                             <select id="triggerMatchMode" class="dash-select">
-                                <option value="exact">مطابقة تامة (Exact)</option>
-                                <option value="starts_with">يبدأ بـ (Starts With)</option>
-                                <option value="contains">يحتوي على (Contains)</option>
+                                <option value="exact"><%= t('dash.auto_match_exact') %></option>
+                                <option value="starts_with"><%= t('dash.auto_match_starts') %></option>
+                                <option value="contains"><%= t('dash.auto_match_contains') %></option>
                             </select>
                         </div>
                         <div style="display: flex; align-items: flex-end; gap: 18px; padding-bottom: 8px;">
                             <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 0.83rem; color: #fff; cursor: pointer;">
-                                <input type="checkbox" id="triggerCaseSensitive"> حساس لحالة الأحرف
+                                <input type="checkbox" id="triggerCaseSensitive"> <%= t('dash.auto_cs_lbl') %>
                             </label>
                             <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 0.83rem; color: #fff; cursor: pointer;">
-                                <input type="checkbox" id="condIgnoreBots" checked> تجاهل البوتات
+                                <input type="checkbox" id="condIgnoreBots" checked> <%= t('dash.auto_ib_lbl') %>
                             </label>
                         </div>
                     </div>
@@ -585,35 +585,35 @@
 
                 <!-- 2. Conditions -->
                 <div class="form-section-box">
-                    <div class="form-section-title"><span>2. الشروط والنطاق (Conditions)</span></div>
+                    <div class="form-section-title"><span><%= t('dash.auto_sec_2') %></span></div>
                     <div class="form-grid-3">
                         <div>
-                            <label class="field-label">نطاق الأعضاء</label>
+                            <label class="field-label"><%= t('dash.auto_target_lbl') %></label>
                             <select id="condTargetScope" class="dash-select" onchange="toggleScopeUI()">
-                                <option value="all">جميع الأعضاء</option>
-                                <option value="specific_roles">رتب محددة فقط</option>
+                                <option value="all"><%= t('dash.auto_scope_all') %></option>
+                                <option value="specific_roles"><%= t('dash.auto_scope_roles') %></option>
                             </select>
                         </div>
                         <div>
-                            <label class="field-label">نطاق الرومات</label>
+                            <label class="field-label"><%= t('dash.auto_ch_scope_lbl') %></label>
                             <select id="condChannelScope" class="dash-select" onchange="toggleScopeUI()">
-                                <option value="all">جميع الرومات</option>
-                                <option value="allowed_only">رومات مسموحة فقط</option>
-                                <option value="ignored_only">رومات مستثناة</option>
+                                <option value="all"><%= t('dash.auto_ch_all') %></option>
+                                <option value="allowed_only"><%= t('dash.auto_ch_allowed') %></option>
+                                <option value="ignored_only"><%= t('dash.auto_ch_ignored') %></option>
                             </select>
                         </div>
                         <div>
-                            <label class="field-label">التهدئة (Cooldown بالثواني)</label>
+                            <label class="field-label"><%= t('dash.auto_cd_lbl') %></label>
                             <input type="number" id="condCooldown" class="dash-input en-num" min="0" max="86400" value="0">
                         </div>
                     </div>
 
                     <div id="allowedRolesWrap" style="display: none;">
-                        <label class="field-label">الرتب المسموح لها (Allowed Roles)</label>
+                        <label class="field-label"><%= t('dash.auto_allowed_roles') %></label>
                         <div class="multi-select-box">
                             <div class="multi-chips" id="allowedRolesChips"></div>
                             <select class="dash-select" onchange="addMultiItem('allowedRoleIds', this)">
-                                <option value="">+ اختر رتبة لإضافتها...</option>
+                                <option value="">+</option>
                                 <% roles.forEach(r => { %>
                                     <option value="<%= r.id %>">@<%= r.name %></option>
                                 <% }) %>
@@ -622,11 +622,11 @@
                     </div>
 
                     <div>
-                        <label class="field-label">الرتب المستثناة (Ignored Roles)</label>
+                        <label class="field-label"><%= t('dash.auto_ignored_roles') %></label>
                         <div class="multi-select-box">
                             <div class="multi-chips" id="ignoredRolesChips"></div>
                             <select class="dash-select" onchange="addMultiItem('ignoredRoleIds', this)">
-                                <option value="">+ اختر رتبة لاستثنائها...</option>
+                                <option value="">+</option>
                                 <% roles.forEach(r => { %>
                                     <option value="<%= r.id %>">@<%= r.name %></option>
                                 <% }) %>
@@ -635,11 +635,11 @@
                     </div>
 
                     <div id="channelsWrap" style="display: none;">
-                        <label class="field-label">الرومات المحددة (Channels)</label>
+                        <label class="field-label"><%= t('dash.auto_channels_lbl') %></label>
                         <div class="multi-select-box">
                             <div class="multi-chips" id="channelsChips"></div>
                             <select class="dash-select" onchange="addMultiItem('channelIds', this)">
-                                <option value="">+ اختر روم...</option>
+                                <option value="">+</option>
                                 <% channels.filter(c => c.type === 0).forEach(c => { %>
                                     <option value="<%= c.id %>">#<%= c.name %></option>
                                 <% }) %>
@@ -651,18 +651,18 @@
                 <!-- 3. Actions Builder -->
                 <div class="form-section-box">
                     <div class="form-section-title">
-                        <span>3. منشئ الإجراءات (Actions Builder)</span>
+                        <span><%= t('dash.auto_sec_3') %></span>
                         <div style="display: flex; gap: 8px; align-items: center;">
                             <select id="newActionType" class="dash-select" style="width: auto; padding: 6px 10px; font-size: 0.78rem;">
-                                <option value="add_role">إعطاء رتبة (add_role)</option>
-                                <option value="remove_role">إزالة رتبة (remove_role)</option>
-                                <option value="reply_message">رد برسالة (reply_message)</option>
-                                <option value="reply_embed">رد بـ Embed (reply_embed)</option>
-                                <option value="send_dm">رسالة خاص (send_dm)</option>
-                                <option value="execute_command">تنفيذ أمر (execute_command)</option>
-                                <option value="delete_trigger">حذف رسالة المحفز (delete_trigger)</option>
+                                <option value="add_role"><%= t('dash.auto_act_add_role') %></option>
+                                <option value="remove_role"><%= t('dash.auto_act_remove_role') %></option>
+                                <option value="reply_message"><%= t('dash.auto_act_reply_message') %></option>
+                                <option value="reply_embed"><%= t('dash.auto_act_reply_embed') %></option>
+                                <option value="send_dm"><%= t('dash.auto_act_send_dm') %></option>
+                                <option value="execute_command"><%= t('dash.auto_act_execute_command') %></option>
+                                <option value="delete_trigger"><%= t('dash.auto_act_delete_trigger') %></option>
                             </select>
-                            <button type="button" class="btn btn-primary" onclick="addAction()" style="height: 34px; padding: 0 12px; border-radius: 8px; font-size: 0.78rem; font-weight: 700; cursor: pointer;">+ إضافة</button>
+                            <button type="button" class="btn btn-primary" onclick="addAction()" style="height: 34px; padding: 0 12px; border-radius: 8px; font-size: 0.78rem; font-weight: 700; cursor: pointer;"><%= t('dash.auto_add_act') %></button>
                         </div>
                     </div>
                     <div id="actionsContainer" style="display: flex; flex-direction: column; gap: 10px;"></div>
@@ -670,13 +670,13 @@
 
                 <!-- 4. Live Preview -->
                 <div class="form-section-box">
-                    <div class="form-section-title"><span>4. معاينة مبسطة (Live Preview)</span></div>
+                    <div class="form-section-title"><span><%= t('dash.auto_sec_4') %></span></div>
                     <div class="discord-preview-box" id="livePreview"></div>
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn-icon" onclick="closeAutomationModal()" style="padding: 0 18px; height: 42px; border-radius: 10px; border: 1px solid var(--border); background: rgba(255,255,255,0.04); color: #fff; cursor: pointer;">إلغاء</button>
-                <button type="button" class="btn btn-primary" id="saveRuleBtn" onclick="saveAutomation()" style="padding: 0 24px; height: 42px; border-radius: 10px; font-weight: 700; cursor: pointer;">حفظ القاعدة</button>
+                <button type="button" class="btn-icon" onclick="closeAutomationModal()" style="padding: 0 18px; height: 42px; border-radius: 10px; border: 1px solid var(--border); background: rgba(255,255,255,0.04); color: #fff; cursor: pointer;"><%= t('dash.auto_cancel') %></button>
+                <button type="button" class="btn btn-primary" id="saveRuleBtn" onclick="saveAutomation()" style="padding: 0 24px; height: 42px; border-radius: 10px; font-weight: 700; cursor: pointer;"><%= t('dash.auto_save') %></button>
             </div>
         </div>
     </div>
@@ -743,7 +743,7 @@
             const renderList = (containerId, key, source, prefix) => {
                 const el = document.getElementById(containerId);
                 if (!formState[key].length) {
-                    el.innerHTML = '<span style="font-size:0.75rem;color:var(--text-dim);">لم يتم تحديد أي عناصر</span>';
+                    el.innerHTML = '<span style="font-size:0.75rem;color:var(--text-dim);"><%= t("dash.auto_none_sel") %></span>';
                     return;
                 }
                 el.innerHTML = formState[key].map(id => {
@@ -759,7 +759,7 @@
 
         function openAutomationModal(rule = null) {
             editingId = rule ? rule._id : null;
-            document.getElementById('modalTitle').textContent = rule ? 'تعديل قاعدة الأتمتة' : 'إنشاء قاعدة أتمتة جديدة';
+            document.getElementById('modalTitle').textContent = rule ? '<%= t("dash.auto_modal_edit") %>' : '<%= t("dash.auto_modal_new") %>';
             document.getElementById('modalAlert').className = 'alert-banner';
 
             document.getElementById('ruleName').value = rule?.name || '';
@@ -847,17 +847,17 @@
         function renderActions() {
             const container = document.getElementById('actionsContainer');
             if (!formState.actions.length) {
-                container.innerHTML = '<div style="font-size:0.82rem;color:var(--text-dim);padding:12px;text-align:center;">لم يتم إضافة أي إجراءات بعد.</div>';
+                container.innerHTML = '<div style="font-size:0.82rem;color:var(--text-dim);padding:12px;text-align:center;"><%= t("dash.auto_no_acts") %></div>';
                 return;
             }
             const labels = {
-                add_role: 'إعطاء رتبة',
-                remove_role: 'إزالة رتبة',
-                reply_message: 'رد برسالة',
-                reply_embed: 'رد بـ Embed',
-                send_dm: 'رسالة خاص (DM)',
-                execute_command: 'تنفيذ أمر',
-                delete_trigger: 'حذف رسالة المحفز'
+                add_role: '<%= t("dash.auto_act_add_role") %>',
+                remove_role: '<%= t("dash.auto_act_remove_role") %>',
+                reply_message: '<%= t("dash.auto_act_reply_message") %>',
+                reply_embed: '<%= t("dash.auto_act_reply_embed") %>',
+                send_dm: '<%= t("dash.auto_act_send_dm") %>',
+                execute_command: '<%= t("dash.auto_act_execute_command") %>',
+                delete_trigger: '<%= t("dash.auto_act_delete_trigger") %>'
             };
 
             container.innerHTML = formState.actions.map((act, idx) => {
@@ -990,7 +990,7 @@
                 });
                 const data = await res.json();
                 if (!res.ok || !data.ok) {
-                    showAlert(data.error || 'حدث خطأ أثناء الحفظ', 'error', true);
+                    showAlert(data.error || '<%= t("dash.auto_msg_err") %>', 'error', true);
                     btn.disabled = false;
                     return;
                 }
@@ -1011,13 +1011,13 @@
                 const data = await res.json();
                 if (!res.ok || !data.ok) {
                     checkboxEl.checked = !enabled;
-                    showAlert(data.error || 'فشل تغيير الحالة', 'error');
+                    showAlert(data.error || '<%= t("dash.auto_msg_err") %>', 'error');
                     return;
                 }
                 const target = AUTOMATIONS.find(r => r._id === id);
                 if (target) target.enabled = enabled;
                 document.getElementById('statActive').textContent = AUTOMATIONS.filter(r => r.enabled).length;
-                showAlert(enabled ? 'تم تفعيل القاعدة وتحديث البوت' : 'تم تعطيل القاعدة وتحديث البوت', 'success');
+                showAlert(enabled ? '<%= t("dash.auto_msg_enabled") %>' : '<%= t("dash.auto_msg_disabled") %>', 'success');
             } catch (err) {
                 checkboxEl.checked = !enabled;
                 showAlert('تعذر الاتصال بالخادم', 'error');
@@ -1025,7 +1025,7 @@
         }
 
         async function deleteAutomation(id) {
-            if (!confirm('هل أنت متأكد من حذف قاعدة الأتمتة هذه؟')) return;
+            if (!confirm('<%= t("dash.auto_confirm_del") %>')) return;
             try {
                 const res = await fetch(`/api/guilds/${GUILD_ID}/automations/${id}`, { method: 'DELETE' });
                 const data = await res.json();

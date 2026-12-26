@@ -10,6 +10,7 @@ function setStatsClient(client) {
   statsClient = client;
 }
 const userLastMessages = new Map();
+const userMessageStepCounters = new Map();
 const trackedMessageIds = new Set();
 const ignoredMessageIds = new Set();
 const MAX_ID_CACHE = 10000;
@@ -193,10 +194,31 @@ async function isSpamOrDuplicate(userId, guildId, content, messageId) {
   return false;
 }
 
-async function trackMessage(userId, guildId, content = "", messageId = null) {
+async function trackMessage(userId, guildId, content = "", messageId = null, channelId = null) {
   try {
+    const configProvider = require('../configProvider');
+    if (channelId) {
+      const ignoredChannels = configProvider.getArray("SALARY_IGNORED_CHANNELS") || [];
+      if (ignoredChannels.includes(String(channelId))) {
+        if (messageId) markIgnoredId(messageId);
+        return;
+      }
+    }
+
     if (content && (await isSpamOrDuplicate(userId, guildId, content, messageId))) {
       return;
+    }
+
+    const messagesPerCount = Math.max(1, parseInt(configProvider.get("SALARY_MESSAGES_PER_COUNT", "1"), 10) || 1);
+    if (messagesPerCount > 1) {
+      const stepKey = `${guildId}:${userId}`;
+      const currentStep = (userMessageStepCounters.get(stepKey) || 0) + 1;
+      if (currentStep < messagesPerCount) {
+        userMessageStepCounters.set(stepKey, currentStep);
+        if (messageId) markIgnoredId(messageId);
+        return;
+      }
+      userMessageStepCounters.set(stepKey, 0);
     }
 
     if (messageId) {

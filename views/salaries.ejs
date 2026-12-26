@@ -132,6 +132,7 @@
 
                 <form id="salaryForm" action="/dashboard/salaries" method="POST" class="fade-in">
                     <input type="hidden" name="SALARY_TIERS" id="salaryTiersHidden" value="<%= salaryTiers %>">
+                    <input type="hidden" name="SALARY_IGNORED_CHANNELS" id="salaryIgnoredChannelsHidden" value="<%= (typeof salaryIgnoredChannels !== 'undefined' && Array.isArray(salaryIgnoredChannels)) ? salaryIgnoredChannels.join(',') : '' %>">
 
                     <div class="panel-section-card glass-panel" style="border-radius: 20px; padding: 24px; margin-bottom: 24px;">
                         <div class="panel-header-mini" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.05); flex-wrap: wrap; gap: 10px;">
@@ -185,6 +186,36 @@
                                     <% } %>
                                 </select>
                                 <p class="input-hint" style="font-size: 0.76rem; margin-top: 6px; color: var(--text-dim);"><%= t('dash.sal_ch_hint') %></p>
+                            </div>
+
+                            <div class="input-group">
+                                <label class="input-label" style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-size: 0.88rem; margin-bottom: 6px;">
+                                    <%= t('dash.sal_ratio_lbl') %>
+                                </label>
+                                <input type="number" name="SALARY_MESSAGES_PER_COUNT" id="salaryMessagesPerCountInput" min="1" max="100"
+                                    value="<%= typeof salaryMessagesPerCount !== 'undefined' ? salaryMessagesPerCount : 1 %>"
+                                    class="glowing-input en-num" style="border-radius: 10px; padding: 12px 14px; font-size: 0.88rem; background: rgba(20,21,26,0.9); color: #fff;">
+                                <p class="input-hint" id="ratioHintText" style="font-size: 0.76rem; margin-top: 6px; color: var(--text-dim);">
+                                    <%= t('dash.sal_ratio_hint') %>
+                                </p>
+                            </div>
+
+                            <div class="input-group" style="grid-column: 1 / -1;">
+                                <label class="input-label" style="font-family: var(--font-jakarta), 'Cairo', sans-serif; font-size: 0.88rem; margin-bottom: 6px;">
+                                    <%= t('dash.sal_ign_lbl') %>
+                                </label>
+                                <div style="background: rgba(20,21,26,0.9); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
+                                    <div id="ignoredChannelsChips" style="display: flex; flex-wrap: wrap; gap: 6px; min-height: 24px;"></div>
+                                    <select id="ignoredChannelsPicker" data-no-dirty="true" class="glowing-input" style="border-radius: 10px; padding: 10px 12px; font-size: 0.85rem; background: rgba(12,13,16,0.95); color: #fff;">
+                                        <option value=""><%= t('dash.sal_ign_ph') %></option>
+                                        <% if (typeof channels !== 'undefined') { %>
+                                            <% channels.filter(c => c.type === 0).forEach(c => { %>
+                                                <option value="<%= c.id %>"># <%= c.name %></option>
+                                            <% }); %>
+                                        <% } %>
+                                    </select>
+                                </div>
+                                <p class="input-hint" style="font-size: 0.76rem; margin-top: 6px; color: var(--text-dim);"><%= t('dash.sal_ign_hint') %></p>
                             </div>
                         </div>
 
@@ -520,6 +551,50 @@
                                 }
                             });
                         }
+
+                        // Ignored Channels Multi-Select for Salary Message Counter
+                        const ignoredHidden = document.getElementById('salaryIgnoredChannelsHidden');
+                        const ignoredChips = document.getElementById('ignoredChannelsChips');
+                        const ignoredPicker = document.getElementById('ignoredChannelsPicker');
+                        const allChannelsMap = <%- JSON.stringify((typeof channels !== 'undefined' ? channels.filter(c => c.type === 0) : []).reduce((acc, c) => { acc[c.id] = c.name; return acc; }, {})) %>;
+                        let ignoredIds = (ignoredHidden?.value || '').split(',').map(s => s.trim()).filter(Boolean);
+
+                        function renderIgnoredChips() {
+                            if (!ignoredChips || !ignoredHidden) return;
+                            ignoredHidden.value = ignoredIds.join(',');
+                            if (ignoredIds.length === 0) {
+                                ignoredChips.innerHTML = '<span style="font-size: 0.78rem; color: var(--text-dim);"><%= t("dash.sal_ign_empty") %></span>';
+                                return;
+                            }
+                            ignoredChips.innerHTML = ignoredIds.map(id => {
+                                const name = allChannelsMap[id] || id;
+                                return `<span style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:8px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);font-size:0.78rem;color:#fff;"># ${name} <button type="button" data-remove-ch="${id}" style="background:none;border:none;color:#f87171;cursor:pointer;font-size:0.95rem;padding:0;line-height:1;">×</button></span>`;
+                            }).join('');
+                        }
+
+                        if (ignoredPicker) {
+                            ignoredPicker.addEventListener('change', () => {
+                                const val = ignoredPicker.value;
+                                if (val && !ignoredIds.includes(val)) {
+                                    ignoredIds.push(val);
+                                    renderIgnoredChips();
+                                    document.getElementById('saveBar')?.classList.add('visible');
+                                }
+                                ignoredPicker.value = '';
+                            });
+                        }
+
+                        if (ignoredChips) {
+                            ignoredChips.addEventListener('click', (e) => {
+                                const btn = e.target.closest('[data-remove-ch]');
+                                if (!btn) return;
+                                const id = btn.getAttribute('data-remove-ch');
+                                ignoredIds = ignoredIds.filter(x => x !== id);
+                                renderIgnoredChips();
+                                document.getElementById('saveBar')?.classList.add('visible');
+                            });
+                        }
+                        renderIgnoredChips();
 
                         fetchSalaryData();
                     });

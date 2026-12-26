@@ -59,14 +59,14 @@ async function handleMessage(client, message) {
   if (isGameMessage) {
     state.count += 1;
     if (state.count >= 5) {
-      trackMessage(userId, currentGuildId, message.content, message.id);
+      trackMessage(userId, currentGuildId, message.content, message.id, message.channelId);
       state.count = 0;
     }
     userGameStates.set(userId, state);
   } else {
     state.nextIsGame = false;
     userGameStates.set(userId, state);
-    trackMessage(userId, currentGuildId, message.content, message.id);
+    trackMessage(userId, currentGuildId, message.content, message.id, message.channelId);
   }
 
   const prefix = configProvider.get("PREFIX", "$");

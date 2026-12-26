@@ -24,6 +24,8 @@ class ConfigProvider {
             AI_CHANNEL_ID: { category: 'moderation', label: 'AI Chat Channel' },
             AUTO_TOP_CHANNEL_ID: { category: 'general', label: 'روم التوب اليومي ومكافآت الرسائل (Auto Top Channel)', labelEn: 'Daily Top & Message Rewards Channel (Auto Top)' },
             SALARY_TIERS: { category: 'general', label: 'سلم مكافآت الرسائل (مثال: 500=40m, 1000=85m, 1500=130m, 3000=200m)', labelEn: 'Message Salary Tiers (e.g. 500=40m, 1000=85m, 1500=130m, 3000=200m)' },
+            SALARY_IGNORED_CHANNELS: { category: 'general', label: 'الرومات المستثناة من حساب الرسائل', labelEn: 'Ignored Channels for Message Counting', type: 'array' },
+            SALARY_MESSAGES_PER_COUNT: { category: 'general', label: 'عدد الرسائل المطلوبة لاحتساب رسالة واحدة', labelEn: 'Messages Required Per Count' },
             BOOST_SYSTEM_ENABLED: { category: 'general', label: 'تفعيل نظام شكر البوست', labelEn: 'Enable Boost Thanks System' },
             BOOST_CHANNEL_ID: { category: 'general', label: 'روم إشعارات البوست', labelEn: 'Boost Notifications Channel' },
             BOOST_MESSAGE_TEXT: { category: 'general', label: 'نص رسالة شكر البوست', labelEn: 'Boost Thank-You Message Text' },

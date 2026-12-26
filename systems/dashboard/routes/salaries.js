@@ -21,12 +21,16 @@ module.exports = (client, checkAdminMiddleware) => {
             const commonData = await getCommonData(client);
             const salaryTiers = configProvider.get("SALARY_TIERS") || "";
             const autoTopChannelId = configProvider.get("AUTO_TOP_CHANNEL_ID") || "";
+            const salaryIgnoredChannels = configProvider.getArray("SALARY_IGNORED_CHANNELS") || [];
+            const salaryMessagesPerCount = Math.max(1, parseInt(configProvider.get("SALARY_MESSAGES_PER_COUNT", "1"), 10) || 1);
             
             res.render("salaries", {
                 user: req.user,
                 active: 'salaries',
                 salaryTiers,
                 autoTopChannelId,
+                salaryIgnoredChannels,
+                salaryMessagesPerCount,
                 success: req.query.success === '1',
                 ...commonData
             });
@@ -38,11 +42,19 @@ module.exports = (client, checkAdminMiddleware) => {
 
     router.post("/dashboard/salaries", checkAdminMiddleware, async (req, res) => {
         try {
-            const { SALARY_TIERS, AUTO_TOP_CHANNEL_ID } = req.body;
+            const { SALARY_TIERS, AUTO_TOP_CHANNEL_ID, SALARY_IGNORED_CHANNELS, SALARY_MESSAGES_PER_COUNT } = req.body;
+
+            const ignoredList = Array.isArray(SALARY_IGNORED_CHANNELS)
+                ? SALARY_IGNORED_CHANNELS.map(id => String(id).trim()).filter(Boolean)
+                : String(SALARY_IGNORED_CHANNELS || "").split(',').map(id => id.trim()).filter(Boolean);
+
+            const perCount = Math.max(1, Math.min(100, parseInt(SALARY_MESSAGES_PER_COUNT, 10) || 1));
 
             await configProvider.bulkSet({
                 SALARY_TIERS: SALARY_TIERS ? SALARY_TIERS.trim() : "",
-                AUTO_TOP_CHANNEL_ID: AUTO_TOP_CHANNEL_ID ? AUTO_TOP_CHANNEL_ID.trim() : ""
+                AUTO_TOP_CHANNEL_ID: AUTO_TOP_CHANNEL_ID ? AUTO_TOP_CHANNEL_ID.trim() : "",
+                SALARY_IGNORED_CHANNELS: ignoredList.join(','),
+                SALARY_MESSAGES_PER_COUNT: String(perCount)
             });
 
             res.redirect("/dashboard/salaries?success=1");
