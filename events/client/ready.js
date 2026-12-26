@@ -230,8 +230,5 @@ module.exports = {
 
     const { startGhostClaimChecker } = require('../../systems/tickets/ghostClaimChecker');
     startGhostClaimChecker(client);
-
-    const { startUpdateNotifier } = require('../../utils/core/updateNotifier');
-    startUpdateNotifier(client);
   },
 };

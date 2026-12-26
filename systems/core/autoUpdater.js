@@ -39,7 +39,13 @@ function saveLocalSha(sha) {
 
 async function fetchLatestCommit() {
   const res = await fetch(`https://api.github.com/repos/${REPO}/commits/${BRANCH}`, {
-    headers: { 'User-Agent': 'Blood-System-Updater' },
+    cache: 'no-store',
+    headers: {
+      'User-Agent': 'Blood-System-Updater',
+      'Accept': 'application/vnd.github.v3+json',
+      'Cache-Control': 'no-cache, no-store, must-revalidate',
+      'Pragma': 'no-cache',
+    },
   });
   if (!res.ok) return null;
   const data = await res.json();
@@ -58,14 +64,17 @@ async function checkForUpdates(client) {
     if (!localSha) {
       // First run: record current commit so we only notify on future pushes
       saveLocalSha(latest.sha);
+      await configProvider.set('LAST_NOTIFIED_UPDATE_ID', latest.sha).catch(() => {});
       console.log(`[AutoUpdater] Initialized at commit ${latest.sha.slice(0, 7)}`);
       return;
     }
 
-    if (latest.sha === localSha || latest.sha === lastNotifiedSha) return;
+    const lastSavedNotified = configProvider.get('LAST_NOTIFIED_UPDATE_ID');
+    if (latest.sha === localSha || latest.sha === lastNotifiedSha || latest.sha === lastSavedNotified) return;
     console.log(`[AutoUpdater] New update detected: ${latest.sha.slice(0, 7)} (local: ${localSha.slice(0, 7)})`);
 
     lastNotifiedSha = latest.sha;
+    await configProvider.set('LAST_NOTIFIED_UPDATE_ID', latest.sha).catch(() => {});
     const isEn = getBotLang(configProvider) === 'en';
 
     const embed = new EmbedBuilder()
@@ -95,9 +104,9 @@ async function checkForUpdates(client) {
   } catch {}
 }
 
-function startAutoUpdater(client, intervalMs = 2 * 60 * 1000) {
+function startAutoUpdater(client, intervalMs = 60 * 1000) {
   if (checkInterval) clearInterval(checkInterval);
-  setTimeout(() => checkForUpdates(client), 15000);
+  setTimeout(() => checkForUpdates(client), 5000);
   checkInterval = setInterval(() => checkForUpdates(client), intervalMs);
 }
 
@@ -120,7 +129,11 @@ async function handleUpdateButton(interaction) {
     const cmd = `curl -sL "https://codeload.github.com/${REPO}/tar.gz/refs/heads/${BRANCH}" | tar -xz --strip-components=1 --exclude='.env' --exclude='node_modules' --exclude='data' --exclude='CODE_OF_CONDUCT.md' --exclude='CONTRIBUTING.md' --exclude='README.ar.md' --exclude='README.md' --exclude='SECURITY.md' --exclude='LICENSE' -C "${rootDir}"`;
     await execAsync(cmd, { timeout: 60000 });
 
-    if (latest?.sha) saveLocalSha(latest.sha);
+    if (latest?.sha) {
+      saveLocalSha(latest.sha);
+      lastNotifiedSha = latest.sha;
+      await configProvider.set('LAST_NOTIFIED_UPDATE_ID', latest.sha).catch(() => {});
+    }
 
     await interaction.editReply({
       content: isEn
@@ -152,6 +165,8 @@ async function performUpdate() {
   const cmd = `curl -sL "https://codeload.github.com/${REPO}/tar.gz/refs/heads/${BRANCH}" | tar -xz --strip-components=1 --exclude='.env' --exclude='node_modules' --exclude='data' --exclude='CODE_OF_CONDUCT.md' --exclude='CONTRIBUTING.md' --exclude='README.ar.md' --exclude='README.md' --exclude='SECURITY.md' --exclude='LICENSE' -C "${rootDir}"`;
   await execAsync(cmd, { timeout: 60000 });
   saveLocalSha(latest.sha);
+  lastNotifiedSha = latest.sha;
+  await configProvider.set('LAST_NOTIFIED_UPDATE_ID', latest.sha).catch(() => {});
   return { updated: true, sha: latest.sha, message: latest.message };
 }
 
