@@ -13,8 +13,17 @@ const { getAsset } = require('../utils/core/assetHelper');
 const userGameStates = new Map();
 
 async function handleMessage(client, message) {
-  if (message.author.bot) return;
   if (!message.guild) return;
+  if (client.user && message.author.id === client.user.id) return;
+
+  const { handleAutomationMessage } = require('../systems/automation/automationEngine');
+  const automationHandled = await handleAutomationMessage(client, message).catch((err) => {
+    logger.error("AUTOMATION_ENGINE", "Unhandled error in handleAutomationMessage", err);
+    return false;
+  });
+  if (automationHandled) return;
+
+  if (message.author.bot) return;
 
   if (!message.channel) {
     try {

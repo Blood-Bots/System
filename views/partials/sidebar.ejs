@@ -142,6 +142,15 @@
                     </a>
                 </li>
                 <li class="nav-category-item">
+                    <a href="/dashboard/automations" class="sidebar-link <%= typeof active !== 'undefined' && active === 'automations' ? 'active' : '' %>" data-tooltip="<%= t('sidebar.automations') %>">
+                        <span class="sidebar-icon">
+                            <%- getIconsaxHelper('flash-1', 'width: 20px; height: 20px;') %>
+                        </span>
+                        <span class="sidebar-text"><%= t("sidebar.automations") %></span>
+                        <span class="sidebar-tag-pill en-num" style="background: rgba(46, 204, 113, 0.2); color: #2ecc71;"><%= t('dash.sb_tag_new') %></span>
+                    </a>
+                </li>
+                <li class="nav-category-item">
                     <a href="/dashboard/levels" class="sidebar-link <%= typeof active !== 'undefined' && active === 'levels' ? 'active' : '' %>" data-tooltip="<%= t('dash.sb_tt_levels') %>">
                         <span class="sidebar-icon">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">

@@ -409,6 +409,7 @@ module.exports = {
   handlePrefixCommand,
   handleAliasCommand,
   findCommandFromAlias,
+  findCommandFile,
   loadAliases,
   checkCommandPermissions,
 };
